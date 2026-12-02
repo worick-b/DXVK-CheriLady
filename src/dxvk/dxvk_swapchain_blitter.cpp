@@ -58,7 +58,7 @@ namespace dxvk {
       usedResolveImage = true;
     }
 
-    if (engine.shaderEnabled && sameSize) {
+    if (engine.shaderEnabled) {
       this->renderWorickBPass(ctx, dstView, dstRect, colorSrc);
     } else {
       this->draw(ctx, sameSize ? m_fsCopy : m_fsBlit, dstView, dstRect, colorSrc, srcRect);
