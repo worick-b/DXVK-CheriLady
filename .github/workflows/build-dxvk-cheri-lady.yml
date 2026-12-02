@@ -22,8 +22,9 @@ jobs:
 
       - name: Install Dependencies
         run: |
+          sudo sed -i 's|http://ubuntu.com|http://ubuntu.com|g' /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null || true
           sudo apt-get update
-          sudo apt-get install -y meson ninja-build g++-mingw-w64 glslang-tools ccache
+          sudo apt-get install -y --no-install-recommends meson ninja-build g++-mingw-w64-x86-64 g++-mingw-w64-i686 glslang-tools ccache
 
       - name: Setup ccache
         uses: hendrikmuhs/ccache-action@v1.2
