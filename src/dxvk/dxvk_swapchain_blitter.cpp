@@ -59,6 +59,14 @@ namespace dxvk {
     }
 
     if (engine.shaderEnabled) {
+      if (!usedResolveImage) {
+        if (m_resolveImage == nullptr || m_resolveImage->info().extent != colorSrc->imageInfo().extent || m_resolveImage->info().format != colorSrc->imageInfo().format)
+          this->createResolveImage(colorSrc->imageInfo());
+        VkImageSubresourceLayers sub{ VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
+        ctx->copyImage(m_resolveImage, sub, { 0, 0, 0 }, colorSrc->image(), sub, { 0, 0, 0 }, colorSrc->imageInfo().extent);
+        colorSrc = m_resolveView;
+        usedResolveImage = true;
+      }
       this->renderWorickBPass(ctx, dstView, dstRect, colorSrc);
     } else {
       this->draw(ctx, sameSize ? m_fsCopy : m_fsBlit, dstView, dstRect, colorSrc, srcRect);
@@ -169,9 +177,6 @@ namespace dxvk {
       ctx->copyBufferToImage(m_wbFontImg, { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 }, { 0, 0, 0 },
                              { static_cast<uint32_t>(w), static_cast<uint32_t>(h), 1 }, stg, sl.offset, 0, 0);
       m_wbFontUploaded = true;
-
-      DxvkRenderTargets rt{}; rt.color->view = dstView; rt.color->layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-      ctx->bindRenderTargets(rt);
     }
 
     auto& engine = WorickB::Engine::Instance();
@@ -184,6 +189,21 @@ namespace dxvk {
     auto ssboSlice = m_wbUiSsbo->allocSlice();
     std::memcpy(ssboSlice.mapPtr, instances.data(), bytes);
     ctx->invalidateBuffer(m_wbUiSsbo, ssboSlice);
+
+    DxvkInputAssemblyState iaState{ VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VK_FALSE, 0 };
+    ctx->setInputAssemblyState(iaState); ctx->setInputLayout(0, nullptr, 0, nullptr);
+    DxvkRasterizerState rsState{ VK_POLYGON_MODE_FILL, VK_CULL_MODE_NONE, VK_FRONT_FACE_CLOCKWISE, VK_FALSE, VK_FALSE, VK_CONSERVATIVE_RASTERIZATION_MODE_DISABLED_EXT, VK_SAMPLE_COUNT_1_BIT };
+    ctx->setRasterizerState(rsState);
+    DxvkMultisampleState msState{ 0xffffffff, VK_FALSE }; ctx->setMultisampleState(msState);
+    VkStencilOpState stOp{ VK_STENCIL_OP_KEEP, VK_STENCIL_OP_KEEP, VK_STENCIL_OP_KEEP, VK_COMPARE_OP_ALWAYS, 0xFFFFFFFF, 0xFFFFFFFF, 0 };
+    DxvkDepthStencilState dsState{ VK_FALSE, VK_FALSE, VK_FALSE, VK_COMPARE_OP_ALWAYS, stOp, stOp }; ctx->setDepthStencilState(dsState);
+    DxvkLogicOpState loState{ VK_FALSE, VK_LOGIC_OP_NO_OP }; ctx->setLogicOpState(loState);
+
+    VkViewport vp{ float(dstRect.offset.x), float(dstRect.offset.y), float(dstRect.extent.width), float(dstRect.extent.height), 0.0f, 1.0f };
+    ctx->setViewports(1, &vp, &dstRect);
+
+    DxvkRenderTargets rt{}; rt.color->view = dstView; rt.color->layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    ctx->bindRenderTargets(rt);
 
     DxvkBlendMode blend{ VK_TRUE, VK_BLEND_FACTOR_SRC_ALPHA, VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, VK_BLEND_OP_ADD,
       VK_BLEND_FACTOR_ONE, VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, VK_BLEND_OP_ADD,
