@@ -667,6 +667,7 @@ private:
     void EmitText(int x, int y, std::string_view utf8, Color col) {
         float penX = static_cast<float>(x);
         uint32_t packed = col.PackABGR();
+        bool isLightText = (static_cast<int>(col.r) + col.g + col.b) > 380;
         uint32_t shadow = Color(8, 10, 14, static_cast<uint8_t>(col.a * 0.85f)).PackABGR();
         for (size_t i = 0; i < utf8.size(); ++i) {
             uint32_t cp = static_cast<unsigned char>(utf8.at(i));
@@ -675,8 +676,10 @@ private:
             if (it == glyphs.end()) continue;
             const GlyphInfo& g = it->second;
             if (g.w > 0.0f && g.h > 0.0f) {
-                UIInstance sh{ penX + 1.0f, static_cast<float>(y) + 1.0f, g.w, g.h, g.u0, g.v0, g.u1, g.v1, shadow, shadow, 0, 0.0f, 1, 0.0f, 0.0f, 0.0f };
-                instances.push_back(sh);
+                if (isLightText) {
+                    UIInstance sh{ penX + 1.0f, static_cast<float>(y) + 1.0f, g.w, g.h, g.u0, g.v0, g.u1, g.v1, shadow, shadow, 0, 0.0f, 1, 0.0f, 0.0f, 0.0f };
+                    instances.push_back(sh);
+                }
                 UIInstance inst{ penX, static_cast<float>(y), g.w, g.h, g.u0, g.v0, g.u1, g.v1, packed, packed, 0, 0.0f, 1, 0.0f, 0.0f, 0.0f };
                 instances.push_back(inst);
             }
