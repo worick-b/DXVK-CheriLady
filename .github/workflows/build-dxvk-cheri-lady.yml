@@ -1,4 +1,4 @@
-name: Build DXVK-Cheri_Lady (Fast Matrix)
+name: Build DXVK-Cheri_Lady (x64 & x86)
 
 on:
   push:
@@ -36,7 +36,7 @@ jobs:
         env:
           CCACHE_DIR: ${{ github.workspace }}/.ccache
         run: |
-          meson setup build --cross-file ${{ matrix.cross }} --buildtype=release --strip
+          meson setup build --cross-file ${{ matrix.cross }} --buildtype=release --strip -Denable_ddraw=false
           ninja -C build
 
       - name: Package DLLs
