@@ -76,9 +76,6 @@ namespace dxvk {
 
     engine.monitor.OnFramePresented();
     engine.limiter.Tick(fgWnd);
-
-    if (!usedResolveImage)
-      this->destroyResolveImage();
   }
 
   void DxvkSwapchainBlitter::initWorickBResources() {
@@ -89,7 +86,7 @@ namespace dxvk {
     sInfo.compareOp = VK_COMPARE_OP_ALWAYS;
     m_wbLinearSampler = m_device->createSampler(sInfo);
 
-    DxvkBufferCreateInfo uboInfo{ sizeof(WorickBShaderParams), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_ACCESS_UNIFORM_READ_BIT };
+    DxvkBufferCreateInfo uboInfo{ sizeof(WorickBShaderParams), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_ACCESS_UNIFORM_READ_BIT };
     m_wbUbo = m_device->createBuffer(uboInfo, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
 
     DxvkBufferCreateInfo ssboInfo{ sizeof(ShawarmaUI::UIInstance) * 4096, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
@@ -154,12 +151,10 @@ namespace dxvk {
     auto& engine = WorickB::Engine::Instance();
     engine.shaderParams.pixelSize.at(0) = 1.0f / static_cast<float>(dstRect.extent.width);
     engine.shaderParams.pixelSize.at(1) = 1.0f / static_cast<float>(dstRect.extent.height);
-    auto uboSlice = m_wbUbo->allocSlice();
-    std::memcpy(uboSlice.mapPtr, &engine.shaderParams, sizeof(WorickBShaderParams));
-    ctx->invalidateBuffer(m_wbUbo, uboSlice);
+    ctx->writeToBuffer(m_wbUbo, 0, sizeof(WorickBShaderParams), &engine.shaderParams);
 
     ctx->bindResourceSampler(0, m_wbLinearSampler); ctx->bindResourceView(0, srcView, nullptr);
-    ctx->bindResourceBuffer(1, DxvkBufferSlice(m_wbUbo, uboSlice.offset, sizeof(WorickBShaderParams)));
+    ctx->bindResourceBuffer(1, DxvkBufferSlice(m_wbUbo, 0, sizeof(WorickBShaderParams)));
     ctx->bindShader(VK_SHADER_STAGE_VERTEX_BIT, m_wbVsPost);
     ctx->bindShader(VK_SHADER_STAGE_FRAGMENT_BIT, m_wbFsMaster);
     ctx->draw(3, 1, 0, 0);
