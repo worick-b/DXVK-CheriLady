@@ -1,8 +1,6 @@
 name: Build DXVK-Cheri_Lady (x64 & x86)
 
 on:
-  push:
-    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
