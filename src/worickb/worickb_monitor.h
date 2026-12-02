@@ -26,6 +26,7 @@ namespace WorickB {
 class PerformanceMonitor {
 public:
     struct UiText {
+        std::string_view langBtn;
         std::string_view showOsd;
         std::string_view compactMode;
         std::string_view bgAlpha;
@@ -91,13 +92,25 @@ public:
         }
     }
 
+    [[nodiscard]] constexpr float GetPanelWidth() const noexcept {
+        return compactMode ? 245.0f : 220.0f;
+    }
+
+    [[nodiscard]] constexpr float GetPanelHeight() const noexcept {
+        return compactMode ? 58.0f : 102.0f;
+    }
+
     void DrawOSD(ShawarmaUI::Context& ui) {
         if (!showOsd) return;
 
-        const float screenW = static_cast<float>(ui.GetClientWidth());
-        if (posX < 0.0f && screenW > 0.0f) {
-            posX = std::max(12.0f, screenW - 230.0f);
-        }
+        const float screenW = static_cast<float>(std::max(320, ui.GetClientWidth()));
+        const float screenH = static_cast<float>(std::max(240, ui.GetClientHeight()));
+        const float maxW = std::max(12.0f, screenW - GetPanelWidth() - 12.0f);
+        const float maxH = std::max(12.0f, screenH - GetPanelHeight() - 12.0f);
+
+        if (posX < 0.0f) posX = maxW;
+        posX = std::clamp(posX, 0.0f, maxW);
+        posY = std::clamp(posY, 0.0f, maxH);
 
         ui.SetCursorPos(static_cast<int>(posX), static_cast<int>(posY));
 
@@ -107,7 +120,7 @@ public:
         if (bgAlpha <= 0.01f) ui.style.border.a = 0;
 
         {
-            auto panel = ui.Panel("", {}, compactMode ? 245 : 220);
+            auto panel = ui.Panel("", {}, static_cast<int>(GetPanelWidth()));
             const float cpu = cpuUsage.load(std::memory_order_relaxed);
             const float gpu = gpuUsage.load(std::memory_order_relaxed);
             const uint64_t vram = vramMb.load(std::memory_order_relaxed);
@@ -140,9 +153,14 @@ public:
         ui.style.border.a = savedBorderA;
     }
 
-    void DrawSettingsUI(ShawarmaUI::Context& ui, int sharedLang) {
+    void DrawSettingsUI(ShawarmaUI::Context& ui, int& sharedLang) {
         const auto& tr = GetTexts(sharedLang);
         bool saveNeeded = false;
+
+        if (ui.Button(tr.langBtn, -1, 24)) {
+            sharedLang = (sharedLang == 0) ? 1 : 0;
+            saveNeeded = true;
+        }
 
         if (ui.ToggleSwitch(tr.showOsd, showOsd)) {
             saveNeeded = true;
@@ -150,27 +168,28 @@ public:
         }
         saveNeeded |= ui.ToggleSwitch(tr.compactMode, compactMode);
 
-        std::array<char, 32> buf{};
+        std::array<char, 40> buf{};
         std::snprintf(buf.data(), buf.size(), "%s: %.2f", tr.bgAlpha.data(), bgAlpha);
         saveNeeded |= ui.SliderFloat(bgAlpha, 0.0f, 0.9f, -1, 24, buf.data());
 
         const float screenW = static_cast<float>(std::max(320, ui.GetClientWidth()));
         const float screenH = static_cast<float>(std::max(240, ui.GetClientHeight()));
+        const float rightMargin  = std::max(12.0f, screenW - GetPanelWidth() - 12.0f);
+        const float bottomMargin = std::max(12.0f, screenH - GetPanelHeight() - 12.0f);
+
+        if (posX < 0.0f) posX = rightMargin;
 
         std::snprintf(buf.data(), buf.size(), "%s: %.0f px", tr.posX.data(), posX);
-        saveNeeded |= ui.SliderFloat(posX, 0.0f, screenW, -1, 24, buf.data());
+        saveNeeded |= ui.SliderFloat(posX, 0.0f, rightMargin, -1, 24, buf.data());
 
         std::snprintf(buf.data(), buf.size(), "%s: %.0f px", tr.posY.data(), posY);
-        saveNeeded |= ui.SliderFloat(posY, 0.0f, screenH, -1, 24, buf.data());
+        saveNeeded |= ui.SliderFloat(posY, 0.0f, bottomMargin, -1, 24, buf.data());
 
-        const float rightMargin = std::max(12.0f, screenW - 230.0f);
-        const float bottomMargin = std::max(12.0f, screenH - 110.0f);
-
-        if (ui.Button(tr.topLeft, 85))  { posX = 12.0f; posY = 12.0f; saveNeeded = true; }
+        if (ui.Button(tr.topLeft, 85))  { posX = 12.0f;       posY = 12.0f;        saveNeeded = true; }
         ui.SameLine();
-        if (ui.Button(tr.topRight, 85)) { posX = rightMargin; posY = 12.0f; saveNeeded = true; }
+        if (ui.Button(tr.topRight, 85)) { posX = rightMargin; posY = 12.0f;        saveNeeded = true; }
         ui.SameLine();
-        if (ui.Button(tr.botLeft, 85))  { posX = 12.0f; posY = bottomMargin; saveNeeded = true; }
+        if (ui.Button(tr.botLeft, 85))  { posX = 12.0f;       posY = bottomMargin; saveNeeded = true; }
         ui.SameLine();
         if (ui.Button(tr.botRight, 85)) { posX = rightMargin; posY = bottomMargin; saveNeeded = true; }
 
@@ -205,9 +224,9 @@ private:
     std::wstring iniPath;
 
     static constexpr std::array<UiText, 2> kTexts{{
-        { "Show On-Screen Monitor", "Compact Mode", "Background Opacity", "Horizontal Pos", "Vertical Pos",
+        { "Language: English", "Show On-Screen Monitor", "Compact Mode", "Background Opacity", "Horizontal Pos", "Vertical Pos",
           "Quick Corners:", "Top Left", "Top Right", "Bot Left", "Bot Right", "Toggle Hotkey:", "Press key...", "Reset" },
-        { "Mostrar Monitor na Tela", "Modo Compacto", "Opacidade Fundo", "Posicao Horizontal", "Posicao Vertical",
+        { "Idioma: Portugues", "Mostrar Monitor na Tela", "Modo Compacto", "Opacidade Fundo", "Posicao Horizontal", "Posicao Vertical",
           "Cantos Rapidos:", "Sup. Esq", "Sup. Dir", "Inf. Esq", "Inf. Dir", "Tecla Atalho:", "Pressione...", "Padrao" }
     }};
 
@@ -216,12 +235,13 @@ private:
     }
 
     void SensorWorkerLoop() {
+        HMODULE hSysDxgi = nullptr;
         IDXGIAdapter3* adapter3 = nullptr;
         std::array<wchar_t, MAX_PATH> sysDir{};
         if (GetSystemDirectoryW(sysDir.data(), static_cast<DWORD>(sysDir.size())) > 0) {
             std::wstring sysDxgi(sysDir.data());
             sysDxgi.append(L"\\dxgi.dll");
-            HMODULE hSysDxgi = LoadLibraryW(sysDxgi.c_str());
+            hSysDxgi = LoadLibraryW(sysDxgi.c_str());
             if (hSysDxgi != nullptr) {
                 using PFN_CreateDXGIFactory1 = HRESULT(WINAPI*)(REFIID, void**);
                 auto pCreateFactory = reinterpret_cast<PFN_CreateDXGIFactory1>(
@@ -300,6 +320,7 @@ private:
 
         if (query != nullptr) PdhCloseQuery(query);
         if (adapter3 != nullptr) adapter3->Release();
+        if (hSysDxgi != nullptr) FreeLibrary(hSysDxgi);
     }
 
     void EnsureIniPath() {
