@@ -151,7 +151,7 @@ namespace dxvk {
     auto& engine = WorickB::Engine::Instance();
     engine.shaderParams.pixelSize.at(0) = 1.0f / static_cast<float>(dstRect.extent.width);
     engine.shaderParams.pixelSize.at(1) = 1.0f / static_cast<float>(dstRect.extent.height);
-    ctx->writeToBuffer(m_wbUbo, 0, sizeof(WorickBShaderParams), &engine.shaderParams);
+    ctx->updateBuffer(m_wbUbo, 0, sizeof(WorickBShaderParams), &engine.shaderParams);
 
     ctx->bindResourceSampler(0, m_wbLinearSampler); ctx->bindResourceView(0, srcView, nullptr);
     ctx->bindResourceBuffer(1, DxvkBufferSlice(m_wbUbo, 0, sizeof(WorickBShaderParams)));
