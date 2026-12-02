@@ -78,7 +78,9 @@ public:
 
         if (ui.IsKeyPressed(VK_HOME) || ui.IsKeyPressed(VK_INSERT)) {
             menuOpen = !menuOpen;
-            if (menuOpen) ShowCursor(TRUE);
+            if (menuOpen) {
+                while (ShowCursor(TRUE) < 0) {}
+            }
         }
 
         limiter.UpdateHotkey(ui);
@@ -87,6 +89,7 @@ public:
 
         if (menuOpen) {
             DrawMainMenu();
+            ui.DrawSoftwareCursor();
         }
     }
 
@@ -97,8 +100,14 @@ private:
     static LRESULT CALLBACK HookedWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         auto& eng = Engine::Instance();
         bool captured = eng.ui.HandleExternalMessage(msg, wParam, lParam);
-        if (eng.menuOpen && (captured || (msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST))) {
-            return 0;
+        if (eng.menuOpen) {
+            if (msg == WM_SETCURSOR) {
+                SetCursor(LoadCursorW(nullptr, IDC_ARROW));
+                return TRUE;
+            }
+            if (captured || (msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST)) {
+                return 0;
+            }
         }
         if (eng.origWndProc != nullptr && eng.origWndProc != HookedWndProc) {
             return CallWindowProcW(eng.origWndProc, hwnd, msg, wParam, lParam);
