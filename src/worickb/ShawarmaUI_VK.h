@@ -169,19 +169,20 @@ public:
             style.toggleActive  = Color(123, 31, 162, 240);
             style.accent        = Color(206, 147, 216, 255);
         } else if (theme == Theme::LightClean) {
-            style.panelBg       = Color(234, 240, 248, 235);
-            style.popupBg       = Color(238, 243, 250, 248);
-            style.border        = Color(155, 172, 196, 185);
-            style.borderFocus   = Color(38, 106, 210, 255);
-            style.text          = Color(26, 32, 44, 255);
-            style.textDim       = Color(88, 98, 116, 255);
-            style.frameBg       = Color(204, 215, 230, 210);
-            style.frameHover    = Color(190, 204, 222, 235);
-            style.sliderGrab    = Color(38, 106, 210, 255);
-            style.button        = Color(48, 122, 235, 235);
-            style.buttonGradEnd = Color(24, 86, 192, 245);
-            style.toggleActive  = Color(48, 122, 235, 245);
-            style.accent        = Color(28, 92, 196, 255);
+            style.panelBg       = Color(236, 241, 248, 242);
+            style.popupBg       = Color(242, 246, 252, 250);
+            style.border        = Color(130, 150, 178, 200);
+            style.borderFocus   = Color(24, 96, 205, 255);
+            style.text          = Color(18, 24, 36, 255);
+            style.textDim       = Color(72, 84, 102, 255);
+            style.frameBg       = Color(196, 208, 226, 225);
+            style.frameHover    = Color(178, 194, 218, 240);
+            style.sliderGrab    = Color(64, 142, 245, 255);
+            style.button        = Color(135, 182, 246, 245);
+            style.buttonGradEnd = Color(105, 160, 238, 250);
+            style.buttonHover   = Color(155, 196, 250, 255);
+            style.toggleActive  = Color(82, 154, 248, 245);
+            style.accent        = Color(20, 82, 186, 255);
         }
     }
 
