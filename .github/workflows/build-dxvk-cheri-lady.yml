@@ -1,47 +1,54 @@
-name: Build DXVK-Cheri_Lady (x64 & x86)
+name: Build DXVK-Cheri_Lady (Fast Matrix)
 
 on:
+  push:
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
   build:
-    name: Build Windows DLLs (MinGW Cross-Compile)
+    name: Build ${{ matrix.arch }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            cross: build-win64.txt
+          - arch: x86
+            cross: build-win32.txt
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Install Build Dependencies
+      - name: Install Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y meson ninja-build g++-mingw-w64 glslang-tools
+          sudo apt-get install -y meson ninja-build g++-mingw-w64 glslang-tools ccache
 
-      - name: Setup & Compile x64 (64-bit)
+      - name: Setup ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ${{ matrix.arch }}
+
+      - name: Setup & Compile (${{ matrix.arch }})
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
         run: |
-          meson setup build-x64 --cross-file build-win64.txt --buildtype=release --strip
-          ninja -C build-x64
+          meson setup build --cross-file ${{ matrix.cross }} --buildtype=release --strip
+          ninja -C build
 
-      - name: Setup & Compile x86 (32-bit)
+      - name: Package DLLs
         run: |
-          meson setup build-x86 --cross-file build-win32.txt --buildtype=release --strip
-          ninja -C build-x86
+          mkdir -p release/${{ matrix.arch }}
+          cp build/src/d3d9/d3d9.dll release/${{ matrix.arch }}/ || true
+          cp build/src/d3d10/d3d10core.dll release/${{ matrix.arch }}/ || true
+          cp build/src/d3d11/d3d11.dll release/${{ matrix.arch }}/ || true
+          cp build/src/dxgi/dxgi.dll release/${{ matrix.arch }}/ || true
 
-      - name: Package Release DLLs
-        run: |
-          mkdir -p release/x64 release/x86
-          cp build-x64/src/d3d9/d3d9.dll release/x64/ || true
-          cp build-x64/src/d3d10/d3d10core.dll release/x64/ || true
-          cp build-x64/src/d3d11/d3d11.dll release/x64/ || true
-          cp build-x64/src/dxgi/dxgi.dll release/x64/ || true
-
-          cp build-x86/src/d3d9/d3d9.dll release/x86/ || true
-          cp build-x86/src/d3d10/d3d10core.dll release/x86/ || true
-          cp build-x86/src/d3d11/d3d11.dll release/x86/ || true
-          cp build-x86/src/dxgi/dxgi.dll release/x86/ || true
-
-      - name: Upload Artifact (DXVK-Cheri_Lady)
+      - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DXVK-Cheri_Lady
-          path: release/
+          name: DXVK-Cheri_Lady-${{ matrix.arch }}
+          path: release/${{ matrix.arch }}/
