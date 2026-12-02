@@ -102,7 +102,7 @@ private:
         bool captured = eng.ui.HandleExternalMessage(msg, wParam, lParam);
         if (eng.menuOpen) {
             if (msg == WM_SETCURSOR) {
-                SetCursor(LoadCursorW(nullptr, IDC_ARROW));
+                SetCursor(LoadCursorA(nullptr, IDC_ARROW));
                 return TRUE;
             }
             if (captured || (msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST)) {
