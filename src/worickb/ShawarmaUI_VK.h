@@ -291,6 +291,13 @@ public:
     [[nodiscard]] int GetClientWidth() const noexcept { return clientW; }
     [[nodiscard]] int GetClientHeight() const noexcept { return clientH; }
 
+    void DrawSoftwareCursor() {
+        if (mousePos.x < 0 || mousePos.y < 0) return;
+        int x = mousePos.x, y = mousePos.y;
+        EmitRect(x, y, 12, 12, 6, style.borderFocus, style.accent, Color(10, 14, 20, 255));
+        EmitRect(x + 3, y + 3, 6, 6, 3, Color(255, 255, 255, 255), Color(255, 255, 255, 255), Color(0, 0, 0, 0));
+    }
+
     Context& SetCursorPos(int x, int y) noexcept { cursorX = x; cursorY = y; return *this; }
     Context& SameLine(int offsetX = 0) noexcept {
         cursorX = (offsetX > 0) ? (regionLeft + S(offsetX)) : (lastItemRight + S(style.itemSpacingX));
