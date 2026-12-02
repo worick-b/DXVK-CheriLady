@@ -115,7 +115,7 @@ namespace dxvk {
 
     DxvkShaderCreateInfo vsUiInfo{}; vsUiInfo.stage = VK_SHADER_STAGE_VERTEX_BIT;
     vsUiInfo.resourceSlotCount = 1; vsUiInfo.resourceSlots = uiSlots.data();
-    vsUiInfo.pushConstSize = sizeof(float) * 2; vsUiInfo.pushConstStages = VK_SHADER_STAGE_VERTEX_BIT; vsUiInfo.outputMask = 0x7;
+    vsUiInfo.pushConstSize = sizeof(float) * 2; vsUiInfo.outputMask = 0x7;
     m_wbVsUi = new DxvkShader(vsUiInfo, SpirvCodeBuffer(worickb_ui_vert));
 
     DxvkShaderCreateInfo fsUiInfo{}; fsUiInfo.stage = VK_SHADER_STAGE_FRAGMENT_BIT;
