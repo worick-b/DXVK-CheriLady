@@ -1,3 +1,6 @@
+#ifdef _WIN32
+#include <windows.h>
+#endif
 #include <algorithm>
 #include <utility>
 
@@ -207,6 +210,9 @@ namespace dxvk {
 
 
   void DxvkPipelineCompiler::runCompilerThread() {
+    #ifdef _WIN32
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+    #endif
     env::setThreadName("dxvk-dyasync");
 
     for (DxvkPipelineEntry entry; this->waitForWork(entry); )
