@@ -28,34 +28,34 @@ public:
         return res;
     }
 
-    static std::string FormatCurve(float curve, float intensity) {
-        std::string res = FormatParam("Curva Contraste", curve);
+    static std::string FormatCurve(float curve, float intensity, bool isEn) {
+        std::string res = FormatParam(isEn ? "Contrast Curve" : "Curva Contraste", curve);
         res += "  (";
         res += FormatParam("Int", intensity);
         res += ')';
         return res;
     }
 
-    static void DrawShaderTab(ShawarmaUI::Context& ui, WorickBShaderParams& params, bool& enabled) {
-        ui.ToggleSwitch("Ativar Pos-Processamento WorickB", enabled);
+    static void DrawShaderTab(ShawarmaUI::Context& ui, WorickBShaderParams& params, bool& enabled, bool isEn) {
+        ui.ToggleSwitch(isEn ? "Enable WorickB Post-Processing" : "Ativar Pos-Processamento WorickB", enabled);
 
         bool dbgMask = (params.debugSkinMask != 0);
-        if (ui.ToggleSwitch("Visualizar Mascara de Pele (Debug)", dbgMask)) {
+        if (ui.ToggleSwitch(isEn ? "View Skin Mask (Debug)" : "Visualizar Mascara de Pele (Debug)", dbgMask)) {
             params.debugSkinMask = dbgMask ? 1 : 0;
         }
         ui.Separator();
 
         ui.SliderFloat(params.defogStrength, 0.0f, 1.0f, -1, 22,
-            FormatParam("Neutralizar Tons (Defog)", params.defogStrength).c_str());
+            FormatParam(isEn ? "Neutralize Tones (Defog)" : "Neutralizar Tons (Defog)", params.defogStrength).c_str());
 
         ui.SliderFloat(params.colorVibrancy, 0.8f, 1.5f, -1, 22,
-            FormatParam("Vivacidade Cores", params.colorVibrancy).c_str());
+            FormatParam(isEn ? "Color Vibrancy" : "Vivacidade Cores", params.colorVibrancy).c_str());
 
         ui.SliderFloat(params.skinProtection, 0.0f, 1.0f, -1, 22,
-            FormatParam("Protecao de Pele", params.skinProtection).c_str());
+            FormatParam(isEn ? "Skin Protection" : "Protecao de Pele", params.skinProtection).c_str());
 
         ui.SliderFloat(params.fCurve, 1.0f, 3.0f, -1, 22,
-            FormatCurve(params.fCurve, params.fIntensity).c_str());
+            FormatCurve(params.fCurve, params.fIntensity, isEn).c_str());
 
         bool aaOn = (params.enableAA != 0);
         if (ui.ToggleSwitch("Anti-Aliasing (FXAA)", aaOn)) {
@@ -63,25 +63,25 @@ public:
         }
         if (aaOn) {
             ui.SliderFloat(params.aaStrength, 0.0f, 1.0f, -1, 22,
-                FormatParam("Forca FXAA", params.aaStrength).c_str());
+                FormatParam(isEn ? "FXAA Strength" : "Forca FXAA", params.aaStrength).c_str());
         }
 
         bool sharpOn = (params.enableSharp != 0);
-        if (ui.ToggleSwitch("Nitidez Adaptativa (CAS)", sharpOn)) {
+        if (ui.ToggleSwitch(isEn ? "Adaptive Sharpening (CAS)" : "Nitidez Adaptativa (CAS)", sharpOn)) {
             params.enableSharp = sharpOn ? 1 : 0;
         }
         if (sharpOn) {
             ui.SliderFloat(params.sharpStrength, 0.0f, 2.0f, -1, 22,
-                FormatParam("Forca CAS", params.sharpStrength).c_str());
+                FormatParam(isEn ? "CAS Strength" : "Forca CAS", params.sharpStrength).c_str());
         }
 
         bool vigOn = (params.enableVignette != 0);
-        if (ui.ToggleSwitch("Vinheta", vigOn)) {
+        if (ui.ToggleSwitch(isEn ? "Vignette" : "Vinheta", vigOn)) {
             params.enableVignette = vigOn ? 1 : 0;
         }
         if (vigOn) {
             ui.SliderFloat(params.vignetteStrength, 0.0f, 1.0f, -1, 22,
-                FormatParam("Forca Vinheta", params.vignetteStrength).c_str());
+                FormatParam(isEn ? "Vignette Strength" : "Forca Vinheta", params.vignetteStrength).c_str());
         }
 
         bool celOn = (params.enableCelShading != 0);
@@ -90,11 +90,11 @@ public:
         }
         if (celOn) {
             ui.SliderFloat(params.celOpacity, 0.0f, 1.0f, -1, 22,
-                FormatParam("Opacidade Cel", params.celOpacity).c_str());
+                FormatParam(isEn ? "Cel Opacity" : "Opacidade Cel", params.celOpacity).c_str());
         }
 
         bool debandOn = (params.enableDeband != 0);
-        if (ui.ToggleSwitch("Suavizar Degrades (Deband)", debandOn)) {
+        if (ui.ToggleSwitch(isEn ? "Smooth Gradients (Deband)" : "Suavizar Degrades (Deband)", debandOn)) {
             params.enableDeband = debandOn ? 1 : 0;
         }
     }
@@ -106,28 +106,31 @@ public:
         PerformanceMonitor& monitor,
         bool& shaderEnabled,
         int& activeTab,
-        int sharedLang)
+        int& sharedLang)
     {
+        const bool isEn = (sharedLang == 0);
         ui.SetCursorPos(24, 24);
         auto mainPanel = ui.Panel("WORICKB SUITE - VULKAN EDITION", {}, 420);
 
-        std::vector<std::string> tabs = { "Shader", "Limitador", "Monitor", "Visual" };
+        std::vector<std::string> tabs = isEn
+            ? std::vector<std::string>{ "Shader", "Limiter", "Monitor", "Visual" }
+            : std::vector<std::string>{ "Shader", "Limitador", "Monitor", "Visual" };
         ui.TabBar(activeTab, tabs, 28);
         ui.Separator();
 
         if (activeTab == 0) {
-            DrawShaderTab(ui, params, shaderEnabled);
+            DrawShaderTab(ui, params, shaderEnabled, isEn);
         } else if (activeTab == 1) {
             limiter.DrawUI(ui, sharedLang);
         } else if (activeTab == 2) {
             monitor.DrawSettingsUI(ui, sharedLang);
         } else if (activeTab == 3) {
-            if (ui.Button("Alternar Tema da UI", -1, 30)) {
+            if (ui.Button(isEn ? "Switch UI Theme" : "Alternar Tema da UI", -1, 30)) {
                 ui.CycleTheme();
             }
             ui.Spacing();
-            ui.TextColored(ui.style.textDim, "Atalho Menu: HOME ou INSERT");
-            ui.TextColored(ui.style.textDim, "Atalho Limitador: DELETE | Monitor: F9");
+            ui.TextColored(ui.style.textDim, isEn ? "Menu Hotkey: HOME or INSERT" : "Atalho Menu: HOME ou INSERT");
+            ui.TextColored(ui.style.textDim, isEn ? "Limiter Hotkey: DELETE | Monitor: F9" : "Atalho Limitador: DELETE | Monitor: F9");
         }
     }
 };
