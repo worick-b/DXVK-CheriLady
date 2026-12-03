@@ -3,6 +3,7 @@
 #include "../dxvk/dxvk_device.h"
 #include "../dxvk/dxvk_context.h"
 #include "../worickb/worickb_engine.h"
+#include "../worickb/worickb_screenshot.h"
 
 namespace dxvk {
 
@@ -42,6 +43,13 @@ namespace dxvk {
     Rc<DxvkSampler>       m_wbLinearSampler;
     bool                  m_wbFontUploaded = false;
 
+    Rc<DxvkBuffer>        m_wbShotBuffer;
+    DxvkBufferSliceHandle m_wbShotSlice = { };
+    uint32_t              m_wbShotWidth = 0;
+    uint32_t              m_wbShotHeight = 0;
+    bool                  m_wbShotSwapRb = false;
+    bool                  m_wbShotPending = false;
+
     Rc<DxvkBuffer>        m_gammaBuffer;
     Rc<DxvkImage>         m_gammaImage;
     Rc<DxvkImageView>     m_gammaView;
@@ -57,6 +65,7 @@ namespace dxvk {
     void initWorickBResources();
     void renderWorickBPass(DxvkContext* ctx, const Rc<DxvkImageView>& dstView, VkRect2D dstRect, const Rc<DxvkImageView>& srcView);
     void renderWorickBUi(DxvkContext* ctx, const Rc<DxvkImageView>& dstView, VkRect2D dstRect);
+    void processWorickBScreenshot(DxvkContext* ctx, const Rc<DxvkImageView>& dstView);
     void draw(DxvkContext* ctx, const Rc<DxvkShader>& fs, const Rc<DxvkImageView>& dstView, VkRect2D dstRect, const Rc<DxvkImageView>& srcView, VkRect2D srcRect);
     void resolve(DxvkContext* ctx, const Rc<DxvkImageView>& dstView, const Rc<DxvkImageView>& srcView);
     void updateGammaTexture(DxvkContext* ctx);
