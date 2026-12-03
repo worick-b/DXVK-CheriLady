@@ -27,8 +27,11 @@ jobs:
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends meson ninja-build ${{ matrix.compiler }} glslang-tools ccache
+          sudo apt-get update -o Acquire::Retries=3
+          sudo apt-get install -y --no-install-recommends \
+            meson ninja-build glslang-tools ccache \
+            gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 \
+            gcc-mingw-w64-i686 g++-mingw-w64-i686
 
       - name: Setup ccache
         uses: hendrikmuhs/ccache-action@v1.2
