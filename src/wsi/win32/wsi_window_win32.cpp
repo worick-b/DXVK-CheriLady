@@ -23,39 +23,6 @@ namespace dxvk::wsi {
   }
 
 
-  static bool setMonitorDisplayMode(
-          HMONITOR                hMonitor,
-          DEVMODEW*               pMode) {
-    // Bloqueia troca fisica de resolucao do monitor para manter Borderless estavel
-    // e evitar congelamentos (Nao Respondendo) em jogos antigos DX9/DX11.
-    return true;
-  }
-
-
-  static BOOL CALLBACK restoreDisplayModeCallback(
-          HMONITOR                hMonitor,
-          HDC                     hDC,
-          LPRECT                  pRect,
-          LPARAM                  pUserdata) {
-    auto success = reinterpret_cast<bool*>(pUserdata);
-
-    DEVMODEW devMode = { };
-    devMode.dmSize = sizeof(devMode);
-
-    if (!getMonitorDisplayMode(hMonitor, ENUM_REGISTRY_SETTINGS, &devMode)) {
-      *success = false;
-      return false;
-    }
-
-    if (!setMonitorDisplayMode(hMonitor, &devMode)) {
-      *success = false;
-      return false;
-    }
-
-    return true;
-  }
-
-
   void Win32WsiDriver::getWindowSize(
         HWND      hWindow,
         uint32_t* pWidth,
@@ -89,6 +56,7 @@ namespace dxvk::wsi {
     ::MoveWindow(hWindow, newRect.left, newRect.top,
         newRect.right - newRect.left, newRect.bottom - newRect.top, TRUE);
   }
+
 
   void Win32WsiDriver::saveWindowState(
           HWND             hWindow,
@@ -126,6 +94,27 @@ namespace dxvk::wsi {
           HWND                    hWindow,
           DxvkWindowState*        pState,
     const WsiMode&                mode) {
+    DEVMODEW devMode = { };
+    devMode.dmSize = sizeof(devMode);
+
+    if (!getMonitorDisplayMode(hMonitor, ENUM_CURRENT_SETTINGS, &devMode))
+      return false;
+
+    uint32_t targetW = mode.width  ? mode.width  : devMode.dmPelsWidth;
+    uint32_t targetH = mode.height ? mode.height : devMode.dmPelsHeight;
+
+    // Se a resolucao pedida for igual ou maior que a tela, ajusta bordas para borderless
+    if (targetW >= devMode.dmPelsWidth && targetH >= devMode.dmPelsHeight) {
+      RECT bounds = { };
+      getDesktopCoordinates(hMonitor, &bounds);
+      ::SetWindowPos(hWindow, HWND_TOP,
+        bounds.left, bounds.top,
+        bounds.right - bounds.left, bounds.bottom - bounds.top,
+        SWP_FRAMECHANGED | SWP_SHOWWINDOW | SWP_NOACTIVATE);
+    } else {
+      resizeWindow(hWindow, pState, targetW, targetH);
+    }
+
     return true;
   }
 
@@ -139,19 +128,13 @@ namespace dxvk::wsi {
     RECT rect = { };
     getDesktopCoordinates(hMonitor, &rect);
 
-    D3DKMT_ESCAPE escape = { };
-    escape.Type = D3DKMT_ESCAPE_SET_PRESENT_RECT_WINE;
-    escape.pPrivateDriverData = &rect;
-    escape.PrivateDriverDataSize = sizeof(rect);
-    escape.hContext = HandleToUlong(hWindow);
-    D3DKMTEscape(&escape);
-
     ::GetWindowRect(hWindow, &pState->win.rect);
 
     LONG style   = ::GetWindowLongW(hWindow, GWL_STYLE);
     LONG exstyle = ::GetWindowLongW(hWindow, GWL_EXSTYLE);
 
     style   &= ~WS_OVERLAPPEDWINDOW;
+    style   |= WS_POPUP;
     exstyle &= ~(WS_EX_OVERLAPPEDWINDOW | WS_EX_TOPMOST);
 
     ::SetWindowLongW(hWindow, GWL_STYLE, style);
@@ -159,31 +142,24 @@ namespace dxvk::wsi {
 
     ::SetWindowPos(hWindow, HWND_TOP,
       rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top,
-      SWP_FRAMECHANGED | SWP_SHOWWINDOW | SWP_NOACTIVATE);
+      SWP_FRAMECHANGED | SWP_SHOWWINDOW);
 
     m_lastForegroundTimestamp = 0;
     return true;
   }
 
+
   bool Win32WsiDriver::leaveFullscreenMode(
           HWND             hWindow,
           DxvkWindowState* pState) {
-    LONG curStyle   = ::GetWindowLongW(hWindow, GWL_STYLE)   & ~WS_VISIBLE;
+    LONG curStyle   = ::GetWindowLongW(hWindow, GWL_STYLE)   & ~(WS_VISIBLE | WS_POPUP);
     LONG curExstyle = ::GetWindowLongW(hWindow, GWL_EXSTYLE) & ~WS_EX_TOPMOST;
 
-    if (curStyle   == (pState->win.style   & ~(WS_VISIBLE    | WS_OVERLAPPEDWINDOW))
+    if (curStyle   == (pState->win.style   & ~(WS_VISIBLE    | WS_OVERLAPPEDWINDOW | WS_POPUP))
      && curExstyle == (pState->win.exstyle & ~(WS_EX_TOPMOST | WS_EX_OVERLAPPEDWINDOW))) {
       ::SetWindowLongW(hWindow, GWL_STYLE,   pState->win.style);
       ::SetWindowLongW(hWindow, GWL_EXSTYLE, pState->win.exstyle);
     }
-
-    RECT empty = { };
-    D3DKMT_ESCAPE escape = { };
-    escape.Type = D3DKMT_ESCAPE_SET_PRESENT_RECT_WINE;
-    escape.pPrivateDriverData = &empty;
-    escape.PrivateDriverDataSize = sizeof(empty);
-    escape.hContext = HandleToUlong(hWindow);
-    D3DKMTEscape(&escape);
 
     return true;
   }
@@ -230,13 +206,6 @@ namespace dxvk::wsi {
           bool     forceTopmost) {
     RECT bounds = { };
     wsi::getDesktopCoordinates(hMonitor, &bounds);
-
-    D3DKMT_ESCAPE escape = { };
-    escape.Type = D3DKMT_ESCAPE_SET_PRESENT_RECT_WINE;
-    escape.pPrivateDriverData = &bounds;
-    escape.PrivateDriverDataSize = sizeof(bounds);
-    escape.hContext = HandleToUlong(hWindow);
-    D3DKMTEscape(&escape);
 
     ::SetWindowPos(hWindow, HWND_TOP,
       bounds.left, bounds.top,
