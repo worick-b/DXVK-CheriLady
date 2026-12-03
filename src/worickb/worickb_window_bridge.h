@@ -3,6 +3,11 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
+#include <array>
+#include <cstddef>
+
+#include "ShawarmaUI_VK.h"
+
 namespace WorickB {
 
 class WindowBridge {
@@ -20,8 +25,36 @@ public:
         targetHwnd = nullptr;
     }
 
+    [[nodiscard]] bool IsWindowFocused() const noexcept {
+        return targetHwnd != nullptr && GetForegroundWindow() == targetHwnd;
+    }
+
+    void PollInput(ShawarmaUI::Context& ui) const noexcept {
+        if (!IsWindowFocused()) {
+            ui.ClearInputState();
+            return;
+        }
+
+        POINT pt{};
+        GetCursorPos(&pt);
+        ScreenToClient(targetHwnd, &pt);
+
+        bool leftDown = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+        bool rightDown = (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
+
+        std::array<bool, 256> keys{};
+        constexpr std::array<int, 6> watchedKeys = {
+            VK_ESCAPE, VK_INSERT, VK_HOME, VK_DELETE, VK_F9, VK_SNAPSHOT
+        };
+        for (int vk : watchedKeys) {
+            keys.at(static_cast<size_t>(vk)) = (GetAsyncKeyState(vk) & 0x8000) != 0;
+        }
+
+        ui.UpdateInputState({ pt.x, pt.y }, leftDown, rightDown, keys);
+    }
+
     void SyncCursorState(bool menuOpen) noexcept {
-        if (!menuOpen || targetHwnd == nullptr || GetForegroundWindow() != targetHwnd) {
+        if (!menuOpen || !IsWindowFocused()) {
             ReleaseClip();
             return;
         }
@@ -45,10 +78,6 @@ public:
     void ReleaseClip() noexcept {
         ClipCursor(nullptr);
         cursorShown = false;
-    }
-
-    [[nodiscard]] bool IsWindowFocused() const noexcept {
-        return targetHwnd != nullptr && GetForegroundWindow() == targetHwnd;
     }
 
 private:

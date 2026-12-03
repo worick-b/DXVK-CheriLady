@@ -45,11 +45,10 @@ public:
 
     void BuildUIFrame(int width, int height) {
         ui.BeginHUDFrame(width, height);
+        windowBridge.PollInput(ui);
 
-        if (windowBridge.IsWindowFocused()) {
-            if (ui.IsKeyPressed(KeyHome) || ui.IsKeyPressed(KeyInsert)) {
-                menuOpen = !menuOpen;
-            }
+        if (ui.IsKeyPressed(KeyHome) || ui.IsKeyPressed(KeyInsert)) {
+            menuOpen = !menuOpen;
         }
 
         windowBridge.SyncCursorState(menuOpen);
@@ -68,8 +67,8 @@ public:
     }
 
 private:
-    static constexpr int KeyInsert = 0x2D;
-    static constexpr int KeyHome = 0x24;
+    static constexpr unsigned int KeyHome = 0x24;
+    static constexpr unsigned int KeyInsert = 0x2D;
     WindowBridge windowBridge{};
 };
 
