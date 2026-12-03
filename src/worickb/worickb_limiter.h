@@ -2,8 +2,8 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
-#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -53,13 +53,10 @@ public:
 
         saveNeeded |= ui.ToggleSwitch(tr.enableLimiter, enabled);
 
-        std::array<char, 32> buf{};
-        std::snprintf(buf.data(), buf.size(), "%.1f FPS", fpsLimit);
-        saveNeeded |= ui.SliderFloat(fpsLimit, 10.0f, 360.0f, -1, 24, buf.data());
+        saveNeeded |= ui.SliderFloat(fpsLimit, 10.0f, 360.0f, -1, 24, FormatFps(fpsLimit).c_str());
         ui.Tooltip(tr.fpsLimitTip);
 
-        std::snprintf(buf.data(), buf.size(), "%.1f FPS", fpsLimitBg);
-        saveNeeded |= ui.SliderFloat(fpsLimitBg, 10.0f, 360.0f, -1, 24, buf.data());
+        saveNeeded |= ui.SliderFloat(fpsBg, 10.0f, 360.0f, -1, 24, FormatFps(fpsBg).c_str());
         ui.Tooltip(tr.fpsBgTip);
 
         ui.Spacing();
@@ -68,8 +65,8 @@ public:
 
         if (waitingForKey) {
             ui.Button(tr.pressKey, 230);
-            const unsigned int pressed = ui.GetLastKeyPressed();
-            if (pressed == 0x1B) { // ESC
+            const unsigned int pressed = ui.GetFirstKeyPressed();
+            if (pressed == 0x1B) {
                 waitingForKey = false;
             } else if (pressed != 0 && !IsModifierKey(pressed)) {
                 hotkeyVk = pressed;
@@ -85,7 +82,7 @@ public:
                 enabled = true;
                 fpsLimit = 40.0f;
                 fpsLimitBg = 10.0f;
-                hotkeyVk = 0x2E; // Delete
+                hotkeyVk = 0x2E;
                 hotkeyName = "Delete";
                 saveNeeded = true;
             }
@@ -114,6 +111,15 @@ private:
         { "Ativar Limitador de FPS", "Limite de FPS", "Define o limite com o jogo em foco (10-360 FPS).",
           "FPS em Segundo Plano", "Reduz uso de GPU/CPU fora de foco.", "Tecla de Atalho:", "Pressione uma tecla... ESC", "Restaurar Padrao" }
     }};
+
+    [[nodiscard]] static std::string FormatFps(float val) {
+        int scaled = static_cast<int>(std::lround(val * 10.0f));
+        std::string res = std::to_string(scaled / 10);
+        res += '.';
+        res += std::to_string(std::abs(scaled % 10));
+        res += " FPS";
+        return res;
+    }
 
     [[nodiscard]] static constexpr const UiText& GetTexts(int lang) noexcept {
         return kTexts.at(static_cast<size_t>(std::clamp(lang, 0, 1)));
