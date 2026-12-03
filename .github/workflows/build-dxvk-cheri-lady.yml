@@ -3,6 +3,9 @@ name: Build DXVK-Cheri_Lady (x64 & x86)
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: Build ${{ matrix.arch }}
@@ -58,3 +61,28 @@ jobs:
         with:
           name: DXVK-Cheri_Lady-${{ matrix.arch }}
           path: release/${{ matrix.arch }}/
+
+  release:
+    name: Create GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Zip DLLs
+        run: |
+          cd artifacts
+          zip -r DXVK-Cheri_Lady-x64.zip DXVK-Cheri_Lady-x64/
+          zip -r DXVK-Cheri_Lady-x86.zip DXVK-Cheri_Lady-x86/
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: DXVK-Cheri_Lady Build #${{ github.run_number }}
+          files: |
+            artifacts/DXVK-Cheri_Lady-x64.zip
+            artifacts/DXVK-Cheri_Lady-x86.zip
