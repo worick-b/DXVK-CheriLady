@@ -92,12 +92,14 @@ if platform == 'windows'
     ]
   endif
 
-  lib_d3d9    = cpp.find_library('d3d9')
-  lib_d3d11   = cpp.find_library('d3d11')
-  lib_dxgi    = cpp.find_library('dxgi')
-  lib_pdh     = cpp.find_library('pdh')
-  lib_winmm   = cpp.find_library('winmm')
-  lib_gdi32   = cpp.find_library('gdi32')
+  lib_d3d9          = cpp.find_library('d3d9')
+  lib_d3d11         = cpp.find_library('d3d11')
+  lib_dxgi          = cpp.find_library('dxgi')
+  lib_pdh           = cpp.find_library('pdh')
+  lib_winmm         = cpp.find_library('winmm')
+  lib_gdi32         = cpp.find_library('gdi32')
+  lib_ole32         = cpp.find_library('ole32')
+  lib_windowscodecs = cpp.find_library('windowscodecs')
 
   if dxvk_is_msvc
     res_ext = '.res'
