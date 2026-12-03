@@ -81,20 +81,19 @@ namespace dxvk {
       this->draw(ctx, sameSize ? m_fsCopy : m_fsBlit, dstView, dstRect, colorSrc, srcRect);
     }
 
-    this->renderWorickBUi(ctx, dstView, dstRect);
-    this->processWorickBScreenshot(ctx, dstView);
+    bool takeShot = false;
+    this->renderWorickBUi(ctx, dstView, dstRect, takeShot);
+    this->processWorickBScreenshot(ctx, dstView, takeShot);
 
     engine.monitor.OnFramePresented();
     engine.limiter.Tick(fgWnd);
   }
 
-  void DxvkSwapchainBlitter::processWorickBScreenshot(DxvkContext* ctx, const Rc<DxvkImageView>& dstView) {
-    auto& engine = WorickB::Engine::Instance();
-
-    if (m_wbShotPending && m_wbShotBuffer != nullptr && m_wbShotSlice.mapPtr != nullptr) {
+  void DxvkSwapchainBlitter::processWorickBScreenshot(DxvkContext* ctx, const Rc<DxvkImageView>& dstView, bool takeShot) {
+    if (m_wbShotPending && m_wbShotBuffer != nullptr && m_wbShotBuffer->mapPtr(0) != nullptr) {
       const size_t stride = static_cast<size_t>(m_wbShotWidth) * 4;
       WorickB::ScreenshotSaver::SavePngFrame(
-        static_cast<const uint8_t*>(m_wbShotSlice.mapPtr),
+        static_cast<const uint8_t*>(m_wbShotBuffer->mapPtr(0)),
         static_cast<int>(m_wbShotWidth),
         static_cast<int>(m_wbShotHeight),
         stride,
@@ -105,7 +104,7 @@ namespace dxvk {
       m_wbShotPending = false;
     }
 
-    if (!engine.ui.IsKeyPressed(0x2C)) return;
+    if (!takeShot) return;
 
     const auto& imgInfo = dstView->imageInfo();
     const VkFormat fmt = imgInfo.format;
@@ -123,13 +122,12 @@ namespace dxvk {
       };
       m_wbShotBuffer = m_device->createBuffer(bufInfo, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
       if (m_wbShotBuffer == nullptr) return;
-      m_wbShotSlice = m_wbShotBuffer->allocSlice();
     }
 
-    if (m_wbShotSlice.mapPtr == nullptr) return;
+    if (m_wbShotBuffer->mapPtr(0) == nullptr) return;
 
     VkImageSubresourceLayers sub{ VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
-    ctx->copyImageToBuffer(m_wbShotBuffer, m_wbShotSlice.offset, 0, 0, dstView->image(), sub, { 0, 0, 0 }, imgInfo.extent);
+    ctx->copyImageToBuffer(m_wbShotBuffer, 0, 0, 0, dstView->image(), sub, { 0, 0, 0 }, imgInfo.extent);
 
     m_wbShotWidth = imgInfo.extent.width;
     m_wbShotHeight = imgInfo.extent.height;
@@ -197,7 +195,6 @@ namespace dxvk {
     engine.shaderParams.pixelSize.at(0) = 1.0f / static_cast<float>(dstRect.extent.width);
     engine.shaderParams.pixelSize.at(1) = 1.0f / static_cast<float>(dstRect.extent.height);
 
-    // Atualiza UBO ANTES de abrir o RenderPass (100% seguro no Vulkan e sem vazamento de slice)
     ctx->updateBuffer(m_wbUbo, 0, sizeof(WorickBShaderParams), &engine.shaderParams);
 
     DxvkInputAssemblyState iaState{ VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VK_FALSE, 0 };
@@ -224,7 +221,7 @@ namespace dxvk {
     ctx->draw(3, 1, 0, 0);
   }
 
-  void DxvkSwapchainBlitter::renderWorickBUi(DxvkContext* ctx, const Rc<DxvkImageView>& dstView, VkRect2D dstRect) {
+  void DxvkSwapchainBlitter::renderWorickBUi(DxvkContext* ctx, const Rc<DxvkImageView>& dstView, VkRect2D dstRect, bool& outTakeShot) {
     if (m_wbUiSsbo == nullptr || m_wbVsUi == nullptr || m_wbFsUi == nullptr || m_wbFontView == nullptr)
       return;
 
@@ -245,13 +242,12 @@ namespace dxvk {
 
     auto& engine = WorickB::Engine::Instance();
     engine.BuildUIFrame(static_cast<int>(dstRect.extent.width), static_cast<int>(dstRect.extent.height));
+    outTakeShot = engine.ui.IsKeyPressed(0x2C);
     const auto& instances = engine.ui.EndHUDFrame();
     if (instances.empty()) return;
 
     const size_t count = std::min<size_t>(instances.size(), 4096);
     const size_t bytes = count * sizeof(ShawarmaUI::UIInstance);
-
-    // Atualiza SSBO ANTES de abrir o RenderPass (requer VK_BUFFER_USAGE_TRANSFER_DST_BIT no m_wbUiSsbo!)
     ctx->updateBuffer(m_wbUiSsbo, 0, bytes, instances.data());
 
     DxvkInputAssemblyState iaState{ VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VK_FALSE, 0 };
