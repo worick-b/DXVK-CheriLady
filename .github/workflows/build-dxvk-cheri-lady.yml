@@ -7,24 +7,28 @@ jobs:
   build:
     name: Build ${{ matrix.arch }}
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         include:
           - arch: x64
             cross: build-win64.txt
+            compiler: g++-mingw-w64-x86-64-win32
           - arch: x86
             cross: build-win32.txt
+            compiler: g++-mingw-w64-i686-win32
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
       - name: Install Dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
         run: |
-          sudo sed -i 's|http://ubuntu.com|http://ubuntu.com|g' /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null || true
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends meson ninja-build g++-mingw-w64-x86-64 g++-mingw-w64-i686 glslang-tools ccache
+          sudo apt-get install -y --no-install-recommends meson ninja-build ${{ matrix.compiler }} glslang-tools ccache
 
       - name: Setup ccache
         uses: hendrikmuhs/ccache-action@v1.2
