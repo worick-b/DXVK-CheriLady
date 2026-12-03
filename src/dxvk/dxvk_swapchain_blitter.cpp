@@ -148,7 +148,8 @@ namespace dxvk {
     DxvkBufferCreateInfo uboInfo{ sizeof(WorickBShaderParams), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_ACCESS_UNIFORM_READ_BIT };
     m_wbUbo = m_device->createBuffer(uboInfo, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
 
-    DxvkBufferCreateInfo ssboInfo{ sizeof(ShawarmaUI::UIInstance) * 4096, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+    DxvkBufferCreateInfo ssboInfo{ sizeof(ShawarmaUI::UIInstance) * 4096,
+      VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
       VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_ACCESS_SHADER_READ_BIT };
     m_wbUiSsbo = m_device->createBuffer(ssboInfo, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
 
@@ -189,14 +190,15 @@ namespace dxvk {
   }
 
   void DxvkSwapchainBlitter::renderWorickBPass(DxvkContext* ctx, const Rc<DxvkImageView>& dstView, VkRect2D dstRect, const Rc<DxvkImageView>& srcView) {
+    if (m_wbUbo == nullptr || m_wbVsPost == nullptr || m_wbFsMaster == nullptr)
+      return;
+
     auto& engine = WorickB::Engine::Instance();
     engine.shaderParams.pixelSize.at(0) = 1.0f / static_cast<float>(dstRect.extent.width);
     engine.shaderParams.pixelSize.at(1) = 1.0f / static_cast<float>(dstRect.extent.height);
 
-    auto uboSlice = m_wbUbo->allocSlice();
-    if (uboSlice.mapPtr == nullptr) return;
-    std::memcpy(uboSlice.mapPtr, &engine.shaderParams, sizeof(WorickBShaderParams));
-    ctx->invalidateBuffer(m_wbUbo, uboSlice);
+    // Atualiza UBO ANTES de abrir o RenderPass (100% seguro no Vulkan e sem vazamento de slice)
+    ctx->updateBuffer(m_wbUbo, 0, sizeof(WorickBShaderParams), &engine.shaderParams);
 
     DxvkInputAssemblyState iaState{ VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VK_FALSE, 0 };
     ctx->setInputAssemblyState(iaState); ctx->setInputLayout(0, nullptr, 0, nullptr);
@@ -214,30 +216,28 @@ namespace dxvk {
 
     DxvkRenderTargets rt{}; rt.color->view = dstView; rt.color->layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
     ctx->bindRenderTargets(rt);
-    ctx->discardImageView(dstView, VK_IMAGE_ASPECT_COLOR_BIT);
 
     ctx->bindResourceSampler(0, m_wbLinearSampler); ctx->bindResourceView(0, srcView, nullptr);
-    ctx->bindResourceBuffer(1, DxvkBufferSlice(m_wbUbo, uboSlice.offset, sizeof(WorickBShaderParams)));
+    ctx->bindResourceBuffer(1, DxvkBufferSlice(m_wbUbo, 0, sizeof(WorickBShaderParams)));
     ctx->bindShader(VK_SHADER_STAGE_VERTEX_BIT, m_wbVsPost);
     ctx->bindShader(VK_SHADER_STAGE_FRAGMENT_BIT, m_wbFsMaster);
     ctx->draw(3, 1, 0, 0);
   }
 
   void DxvkSwapchainBlitter::renderWorickBUi(DxvkContext* ctx, const Rc<DxvkImageView>& dstView, VkRect2D dstRect) {
+    if (m_wbUiSsbo == nullptr || m_wbVsUi == nullptr || m_wbFsUi == nullptr || m_wbFontView == nullptr)
+      return;
+
     if (!m_wbFontUploaded) {
       int w = 0, h = 0;
       auto px = ShawarmaUI::FontAtlasBuilderGDI::BuildR8(WorickB::Engine::Instance().ui, w, h);
       if (!px.empty() && m_wbFontImg != nullptr) {
         DxvkBufferCreateInfo stgInfo{ px.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_READ_BIT };
         auto stg = m_device->createBuffer(stgInfo, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-        if (stg != nullptr) {
-          auto sl = stg->allocSlice();
-          if (sl.mapPtr != nullptr) {
-            std::memcpy(sl.mapPtr, px.data(), px.size());
-            ctx->invalidateBuffer(stg, sl);
-            ctx->copyBufferToImage(m_wbFontImg, { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 }, { 0, 0, 0 },
-                                   { static_cast<uint32_t>(w), static_cast<uint32_t>(h), 1 }, stg, sl.offset, 0, 0);
-          }
+        if (stg != nullptr && stg->mapPtr(0) != nullptr) {
+          std::memcpy(stg->mapPtr(0), px.data(), px.size());
+          ctx->copyBufferToImage(m_wbFontImg, { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 }, { 0, 0, 0 },
+                                 { static_cast<uint32_t>(w), static_cast<uint32_t>(h), 1 }, stg, 0, 0, 0);
         }
       }
       m_wbFontUploaded = true;
@@ -250,10 +250,9 @@ namespace dxvk {
 
     const size_t count = std::min<size_t>(instances.size(), 4096);
     const size_t bytes = count * sizeof(ShawarmaUI::UIInstance);
-    auto ssboSlice = m_wbUiSsbo->allocSlice();
-    if (ssboSlice.mapPtr == nullptr) return;
-    std::memcpy(ssboSlice.mapPtr, instances.data(), bytes);
-    ctx->invalidateBuffer(m_wbUiSsbo, ssboSlice);
+
+    // Atualiza SSBO ANTES de abrir o RenderPass (requer VK_BUFFER_USAGE_TRANSFER_DST_BIT no m_wbUiSsbo!)
+    ctx->updateBuffer(m_wbUiSsbo, 0, bytes, instances.data());
 
     DxvkInputAssemblyState iaState{ VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VK_FALSE, 0 };
     ctx->setInputAssemblyState(iaState); ctx->setInputLayout(0, nullptr, 0, nullptr);
@@ -275,7 +274,7 @@ namespace dxvk {
       VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT };
     ctx->setBlendMode(0, blend);
 
-    ctx->bindResourceBuffer(0, DxvkBufferSlice(m_wbUiSsbo, ssboSlice.offset, bytes));
+    ctx->bindResourceBuffer(0, DxvkBufferSlice(m_wbUiSsbo, 0, bytes));
     ctx->bindResourceSampler(1, m_wbLinearSampler);
     ctx->bindResourceView(1, m_wbFontView, nullptr);
 
