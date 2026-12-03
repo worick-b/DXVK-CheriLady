@@ -17,10 +17,10 @@ jobs:
         include:
           - arch: x64
             cross: build-win64.txt
-            compiler: g++-mingw-w64-x86-64-win32
+            pkg: g++-mingw-w64-x86-64-win32
           - arch: x86
             cross: build-win32.txt
-            compiler: g++-mingw-w64-i686-win32
+            pkg: g++-mingw-w64-i686-win32
 
     steps:
       - name: Checkout Repository
@@ -30,11 +30,10 @@ jobs:
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
-          sudo apt-get update -o Acquire::Retries=3
-          sudo apt-get install -y --no-install-recommends \
-            meson ninja-build glslang-tools ccache \
-            gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 \
-            gcc-mingw-w64-i686 g++-mingw-w64-i686
+          sudo sed -i 's|http://ubuntu.com|http://kernel.org|g' /etc/apt/sources.list /etc/apt/sources.list.d/*.list 2>/dev/null || true
+          sudo apt-get -o Acquire::http::Timeout="15" -o Acquire::Retries="5" update
+          sudo apt-get -o Acquire::http::Timeout="15" -o Acquire::Retries="5" install -y --no-install-recommends \
+            meson ninja-build glslang-tools ccache ${{ matrix.pkg }}
 
       - name: Setup ccache
         uses: hendrikmuhs/ccache-action@v1.2
