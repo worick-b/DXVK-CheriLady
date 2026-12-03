@@ -1,4 +1,4 @@
-# WorickB DXVK-Cheri_Lady
+# WorickB DXVK_Cheri-Lady
 ~Cheri Cheri Lady
 
 Uma edição customizada e ultraleve do **DXVK-Sarek** (Vulkan 1.1/1.2) com pós-processamento gráfico nativo, interface própria **ShawarmaUI_VK**, limitador de FPS de alta precisão, monitor de desempenho OSD e conversão automática para **Borderless Fullscreen**.
