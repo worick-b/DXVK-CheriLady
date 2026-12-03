@@ -3,7 +3,7 @@
 struct UIInstance {
     vec2 pos; vec2 size; vec2 uvMin; vec2 uvMax;
     uint colTop; uint colBot; uint colBorder; float radius;
-    uint mode; float borderW; float isSrgb; float pad1;
+    uint mode; float borderW; float pad0; float pad1;
 };
 
 layout(std430, set = 0, binding = 0) readonly buffer InstanceBuffer { UIInstance instances[]; };
@@ -15,21 +15,6 @@ layout(location = 2) flat in uint inIndex;
 
 layout(location = 0) out vec4 outColor;
 
-vec3 srgbToLinear(vec3 c) {
-    vec3 cutoff = step(vec3(0.04045), c);
-    vec3 higher = pow((c + vec3(0.055)) / vec3(1.055), vec3(2.4));
-    vec3 lower  = c / vec3(12.92);
-    return mix(lower, higher, cutoff);
-}
-
-vec4 unpackColor(uint packed, bool convertSrgb) {
-    vec4 col = unpackUnorm4x8(packed);
-    if (convertSrgb) {
-        col.rgb = srgbToLinear(col.rgb);
-    }
-    return col;
-}
-
 float sdRoundedBox(vec2 p, vec2 b, float r) {
     vec2 q = abs(p) - b + r;
     return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
@@ -37,16 +22,15 @@ float sdRoundedBox(vec2 p, vec2 b, float r) {
 
 void main() {
     UIInstance inst = instances[inIndex];
-    bool isSrgb = inst.isSrgb > 0.5;
 
-    vec4 topCol = unpackColor(inst.colTop, isSrgb);
+    vec4 topCol = unpackUnorm4x8(inst.colTop);
     if (inst.mode == 1u) {
         outColor = vec4(topCol.rgb, topCol.a * texture(fontAtlas, inUV).r);
         return;
     }
 
-    vec4 botCol = unpackColor(inst.colBot, isSrgb);
-    vec4 bdrCol = unpackColor(inst.colBorder, isSrgb);
+    vec4 botCol = unpackUnorm4x8(inst.colBot);
+    vec4 bdrCol = unpackUnorm4x8(inst.colBorder);
 
     float gradT = clamp(inLocalPos.y / max(inst.size.y, 1.0), 0.0, 1.0);
     vec4 fillCol = mix(topCol, botCol, gradT);
