@@ -1,4 +1,5 @@
 #include "dxvk_swapchain_blitter.h"
+#include "../worickb/ShawarmaUI_FontGDI.h"
 
 #include <dxvk_present_frag.h>
 #include <dxvk_present_frag_blit.h>
@@ -46,6 +47,9 @@ namespace dxvk {
     }
     engine.InitModules("DXVK-Sarek");
 
+    const VkFormat dstFmt = dstView->imageInfo().format;
+    engine.ui.isSrgbSwapchain = (dstFmt == VK_FORMAT_B8G8R8A8_SRGB || dstFmt == VK_FORMAT_R8G8B8A8_SRGB);
+
     bool sameSize = dstRect.extent == srcRect.extent;
     bool usedResolveImage = false;
     Rc<DxvkImageView> colorSrc = srcView;
@@ -73,9 +77,56 @@ namespace dxvk {
     }
 
     this->renderWorickBUi(ctx, dstView, dstRect);
+    this->processWorickBScreenshot(ctx, dstView);
 
     engine.monitor.OnFramePresented();
     engine.limiter.Tick(fgWnd);
+  }
+
+  void DxvkSwapchainBlitter::processWorickBScreenshot(DxvkContext* ctx, const Rc<DxvkImageView>& dstView) {
+    auto& engine = WorickB::Engine::Instance();
+
+    if (m_wbShotPending && m_wbShotBuffer != nullptr && m_wbShotSlice.mapPtr != nullptr) {
+      const size_t stride = static_cast<size_t>(m_wbShotWidth) * 4;
+      WorickB::ScreenshotSaver::SavePngFrame(
+        static_cast<const uint8_t*>(m_wbShotSlice.mapPtr),
+        static_cast<int>(m_wbShotWidth),
+        static_cast<int>(m_wbShotHeight),
+        stride,
+        m_wbShotSwapRb,
+        true,
+        true
+      );
+      m_wbShotPending = false;
+    }
+
+    if (!engine.ui.IsKeyPressed(0x2C)) return;
+
+    const auto& imgInfo = dstView->imageInfo();
+    const VkFormat fmt = imgInfo.format;
+    const bool isBgra = (fmt == VK_FORMAT_B8G8R8A8_UNORM || fmt == VK_FORMAT_B8G8R8A8_SRGB);
+    const bool isRgba = (fmt == VK_FORMAT_R8G8B8A8_UNORM || fmt == VK_FORMAT_R8G8B8A8_SRGB);
+    if (!isBgra && !isRgba) return;
+
+    const VkDeviceSize byteSize = static_cast<VkDeviceSize>(imgInfo.extent.width) * imgInfo.extent.height * 4;
+    if (m_wbShotBuffer == nullptr || m_wbShotBuffer->info().size < byteSize) {
+      DxvkBufferCreateInfo bufInfo{
+        byteSize,
+        VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+        VK_PIPELINE_STAGE_TRANSFER_BIT,
+        VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_HOST_READ_BIT
+      };
+      m_wbShotBuffer = m_device->createBuffer(bufInfo, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+      m_wbShotSlice = m_wbShotBuffer->allocSlice();
+    }
+
+    VkImageSubresourceLayers sub{ VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
+    ctx->copyImageToBuffer(m_wbShotBuffer, m_wbShotSlice.offset, 0, 0, dstView->image(), sub, { 0, 0, 0 }, imgInfo.extent);
+
+    m_wbShotWidth = imgInfo.extent.width;
+    m_wbShotHeight = imgInfo.extent.height;
+    m_wbShotSwapRb = isRgba;
+    m_wbShotPending = true;
   }
 
   void DxvkSwapchainBlitter::initWorickBResources() {
@@ -163,7 +214,7 @@ namespace dxvk {
   void DxvkSwapchainBlitter::renderWorickBUi(DxvkContext* ctx, const Rc<DxvkImageView>& dstView, VkRect2D dstRect) {
     if (!m_wbFontUploaded) {
       int w = 0, h = 0;
-      auto px = WorickB::Engine::Instance().ui.BuildFontAtlasR8(w, h);
+      auto px = ShawarmaUI::FontAtlasBuilderGDI::BuildR8(WorickB::Engine::Instance().ui, w, h);
       DxvkBufferCreateInfo stgInfo{ px.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_READ_BIT };
       auto stg = m_device->createBuffer(stgInfo, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
       auto sl = stg->allocSlice();

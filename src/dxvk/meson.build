@@ -57,10 +57,16 @@ dxvk_shaders = files([
   'hud/shaders/hud_text_frag.frag',
   'hud/shaders/hud_text_vert.vert',
   
+  // Adicionar shaders do WorickB em dxvk_shaders:
   '../worickb/worickb_post.vert',
   '../worickb/worickb_master.frag',
   '../worickb/worickb_ui_vert.vert',
   '../worickb/worickb_ui_frag.frag',
+
+  // Adicionar fontes `.cpp` do WorickB em dxvk_src:
+  '../worickb/worickb_limiter_win32.cpp',
+  '../worickb/worickb_sensors_win32.cpp',
+  '../worickb/worickb_screenshot_win32.cpp',
 ])
 
 dxvk_src = [
@@ -128,10 +134,12 @@ dxvk_src = [
 ]
 
 thread_dep = dependency('threads')
+lib_ole32 = cpp.find_library('ole32')
+lib_windowscodecs = cpp.find_library('windowscodecs')
 
 dxvk_lib = static_library('dxvk', dxvk_src, glsl_generator.process(dxvk_shaders), dxvk_version,
   link_with           : [ util_lib, spirv_lib, wsi_lib ],
-  dependencies        : [ thread_dep, vkcommon_dep, lib_pdh, lib_winmm, lib_gdi32 ],
+  dependencies        : [ thread_dep, vkcommon_dep, lib_pdh, lib_winmm, lib_gdi32, lib_ole32, lib_windowscodecs ],
   include_directories : [ dxvk_include_path ],
 )
 

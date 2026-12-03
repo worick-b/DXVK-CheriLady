@@ -41,11 +41,12 @@ namespace dxvk {
             int32_t  config_thread_count,
             bool     is_32bit,
             bool     use_all_cores) {
-      return use_all_cores           ? cpu_cores
-           : config_thread_count > 0 ? uint32_t(config_thread_count)
-           :                           apply_platform_cap(
-                                         clamp_worker_count(base_worker_count(cpu_cores)),
-                                         is_32bit);
+      if (use_all_cores) return cpu_cores;
+      if (config_thread_count > 0) return uint32_t(config_thread_count);
+      if (cpu_cores <= 4u) return std::min(2u, std::max(1u, cpu_cores));
+      return apply_platform_cap(
+        clamp_worker_count(base_worker_count(cpu_cores)),
+        is_32bit);
     }
 
     bool prefer_background(uint32_t pick) {
