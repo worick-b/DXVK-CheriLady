@@ -6,6 +6,7 @@
 #include <pdh.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <vector>
 
 namespace WorickB {
@@ -16,7 +17,7 @@ struct SystemSensors::Impl {
     ULONGLONG prevIdle = 0;
     ULONGLONG prevKernel = 0;
     ULONGLONG prevUser = 0;
-    std::vector<PDH_FMT_COUNTERVALUE_ITEM_A> items;
+    std::vector<uint8_t> rawBuf;
 
     Impl() {
         if (PdhOpenQueryA(nullptr, 0, &query) == ERROR_SUCCESS) {
@@ -60,12 +61,13 @@ SensorSnapshot SystemSensors::Poll() {
         DWORD sz = 0;
         DWORD count = 0;
         PdhGetFormattedCounterArrayA(pImpl->counter, PDH_FMT_DOUBLE, &sz, &count, nullptr);
-        if (count > 0) {
-            pImpl->items.resize(count);
-            if (PdhGetFormattedCounterArrayA(pImpl->counter, PDH_FMT_DOUBLE, &sz, &count, pImpl->items.data()) == ERROR_SUCCESS) {
+        if (sz > 0 && count > 0) {
+            pImpl->rawBuf.resize(static_cast<size_t>(sz));
+            auto* items = reinterpret_cast<PDH_FMT_COUNTERVALUE_ITEM_A*>(pImpl->rawBuf.data());
+            if (PdhGetFormattedCounterArrayA(pImpl->counter, PDH_FMT_DOUBLE, &sz, &count, items) == ERROR_SUCCESS) {
                 double maxGpu = 0.0;
                 for (DWORD i = 0; i < count; ++i) {
-                    const auto& it = pImpl->items.at(i);
+                    const auto& it = *(items + i);
                     if (it.FmtValue.CStatus == ERROR_SUCCESS && it.FmtValue.doubleValue > maxGpu) {
                         maxGpu = it.FmtValue.doubleValue;
                     }
