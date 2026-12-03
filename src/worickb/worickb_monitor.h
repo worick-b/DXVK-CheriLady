@@ -4,9 +4,8 @@
 #include <array>
 #include <atomic>
 #include <chrono>
-#include <cinttypes>
+#include <cmath>
 #include <cstdint>
-#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -51,6 +50,17 @@ public:
         initialized = false;
     }
 
+    void UpdateHotkey(const ShawarmaUI::Context& ui) noexcept {
+        if (ui.IsKeyPressed(0x78)) { // 0x78 = VK_F9
+            showOsd = !showOsd;
+            if (showOsd) {
+                frameCounter = 0;
+                lastFrameTime = std::chrono::steady_clock::now();
+            }
+            SaveConfig();
+        }
+    }
+
     void OnFramePresented() noexcept {
         if (!showOsd) return;
         ++frameCounter;
@@ -73,17 +83,23 @@ public:
         if (!showOsd) return;
 
         const float screenW = static_cast<float>(std::max(320, ui.GetClientWidth()));
-        const float osdW = compactMode ? 245.0f : 220.0f;
-        if (posX < 0.0f) posX = std::max(16.0f, screenW - osdW - 16.0f);
+        const float screenH = static_cast<float>(std::max(240, ui.GetClientHeight()));
+        const float osdW = GetOsdActualWidth(ui);
+        const float osdH = GetOsdActualHeight(ui);
 
-        ui.SetCursorPos(static_cast<int>(posX), static_cast<int>(posY));
+        if (posX < 0.0f) posX = std::max(16.0f, screenW - osdW - 16.0f);
+        posX = std::clamp(posX, 0.0f, std::max(0.0f, screenW - osdW));
+        posY = std::clamp(posY, 0.0f, std::max(0.0f, screenH - osdH));
+
+        ui.SetCursorPos(static_cast<int>(std::round(posX)), static_cast<int>(std::round(posY)));
         const uint8_t savedAlpha = ui.style.panelBg.a;
         const uint8_t savedBorderA = ui.style.border.a;
         ui.style.panelBg.a = static_cast<uint8_t>(std::clamp(bgAlpha, 0.0f, 0.9f) * 255.0f);
         if (bgAlpha <= 0.01f) ui.style.border.a = 0;
 
         {
-            auto panel = ui.Panel("", {}, static_cast<int>(osdW));
+            const int baseW = compactMode ? 248 : 236;
+            auto panel = ui.Panel("", {}, baseW);
             RenderOsdLines(ui);
         }
 
@@ -106,29 +122,27 @@ public:
         }
         saveNeeded |= ui.ToggleSwitch(tr.compactMode, compactMode);
 
-        std::array<char, 48> buf{};
-        std::snprintf(buf.data(), buf.size(), "%s: %.2f", tr.bgAlpha.data(), bgAlpha);
-        saveNeeded |= ui.SliderFloat(bgAlpha, 0.0f, 0.9f, -1, 24, buf.data());
+        saveNeeded |= ui.SliderFloat(bgAlpha, 0.0f, 0.9f, -1, 24, FormatFloat2(tr.bgAlpha, bgAlpha).c_str());
 
         const float screenW = static_cast<float>(std::max(320, ui.GetClientWidth()));
         const float screenH = static_cast<float>(std::max(240, ui.GetClientHeight()));
-        const float osdW = compactMode ? 245.0f : 220.0f;
-        const float osdH = compactMode ? 58.0f : 104.0f;
+        const float osdW = GetOsdActualWidth(ui);
+        const float osdH = GetOsdActualHeight(ui);
+        const float maxX = std::max(0.0f, screenW - osdW);
+        const float maxY = std::max(0.0f, screenH - osdH);
 
-        std::snprintf(buf.data(), buf.size(), "%s: %.0f px", tr.posX.data(), posX);
-        saveNeeded |= ui.SliderFloat(posX, 0.0f, std::max(0.0f, screenW - osdW), -1, 24, buf.data());
+        saveNeeded |= ui.SliderFloat(posX, 0.0f, maxX, -1, 24, FormatPx(tr.posX, posX).c_str());
+        saveNeeded |= ui.SliderFloat(posY, 0.0f, maxY, -1, 24, FormatPx(tr.posY, posY).c_str());
 
-        std::snprintf(buf.data(), buf.size(), "%s: %.0f px", tr.posY.data(), posY);
-        saveNeeded |= ui.SliderFloat(posY, 0.0f, std::max(0.0f, screenH - osdH), -1, 24, buf.data());
+        const float margin = 16.0f;
+        const float rightX = std::max(margin, screenW - osdW - margin);
+        const float bottomY = std::max(margin, screenH - osdH - margin);
 
-        const float rightX = std::max(16.0f, screenW - osdW - 16.0f);
-        const float bottomY = std::max(16.0f, screenH - osdH - 16.0f);
-
-        if (ui.Button(tr.topLeft, 85))  { posX = 16.0f;  posY = 16.0f;   saveNeeded = true; }
+        if (ui.Button(tr.topLeft, 85))  { posX = margin; posY = margin;  saveNeeded = true; }
         ui.SameLine();
-        if (ui.Button(tr.topRight, 85)) { posX = rightX; posY = 16.0f;   saveNeeded = true; }
+        if (ui.Button(tr.topRight, 85)) { posX = rightX; posY = margin;  saveNeeded = true; }
         ui.SameLine();
-        if (ui.Button(tr.botLeft, 85))  { posX = 16.0f;  posY = bottomY; saveNeeded = true; }
+        if (ui.Button(tr.botLeft, 85))  { posX = margin; posY = bottomY; saveNeeded = true; }
         ui.SameLine();
         if (ui.Button(tr.botRight, 85)) { posX = rightX; posY = bottomY; saveNeeded = true; }
 
@@ -164,6 +178,47 @@ private:
           "Posicao Horizontal", "Posicao Vertical", "Sup. Esq", "Sup. Dir", "Inf. Esq", "Inf. Dir" }
     }};
 
+    [[nodiscard]] float GetOsdActualWidth(const ShawarmaUI::Context& ui) const noexcept {
+        const float baseW = compactMode ? 248.0f : 236.0f;
+        return std::round(baseW * ui.dpiScale);
+    }
+
+    [[nodiscard]] float GetOsdActualHeight(const ShawarmaUI::Context& ui) const noexcept {
+        const int lines = compactMode ? 2 : 4;
+        const float pad = std::round(12.0f * ui.dpiScale);
+        const float lineH = std::round(20.0f * ui.dpiScale);
+        const float spacing = std::round(static_cast<float>(ui.style.itemSpacingY) * ui.dpiScale);
+        return (pad * 2.0f) + (lines * lineH) + ((lines - 1) * spacing);
+    }
+
+    [[nodiscard]] static std::string FormatFloat2(std::string_view label, float val) {
+        int scaled = static_cast<int>(std::lround(val * 100.0f));
+        int frac = std::abs(scaled % 100);
+        std::string res(label);
+        res += ": ";
+        res += std::to_string(scaled / 100);
+        res += '.';
+        if (frac < 10) res += '0';
+        res += std::to_string(frac);
+        return res;
+    }
+
+    [[nodiscard]] static std::string FormatPx(std::string_view label, float val) {
+        std::string res(label);
+        res += ": ";
+        res += std::to_string(static_cast<int>(std::lround(val)));
+        res += " px";
+        return res;
+    }
+
+    [[nodiscard]] static std::string FormatFloat1(float val) {
+        int scaled = static_cast<int>(std::lround(val * 10.0f));
+        std::string res = std::to_string(scaled / 10);
+        res += '.';
+        res += std::to_string(std::abs(scaled % 10));
+        return res;
+    }
+
     [[nodiscard]] static constexpr const UiText& GetTexts(int lang) noexcept {
         return kTexts.at(static_cast<size_t>(std::clamp(lang, 0, 1)));
     }
@@ -183,27 +238,31 @@ private:
     }
 
     void RenderOsdLines(ShawarmaUI::Context& ui) const {
-        const float cpu = cpuUsage.load(std::memory_order_relaxed);
-        const float gpu = gpuUsage.load(std::memory_order_relaxed);
+        const int cpu = static_cast<int>(std::lround(cpuUsage.load(std::memory_order_relaxed)));
+        const int gpu = static_cast<int>(std::lround(gpuUsage.load(std::memory_order_relaxed)));
         const uint64_t vram = vramMb.load(std::memory_order_relaxed);
         const uint64_t ramSys = ramSysMb.load(std::memory_order_relaxed);
         const uint64_t ramProc = ramProcMb.load(std::memory_order_relaxed);
+        const int fps = static_cast<int>(std::lround(measuredFps));
 
-        std::array<char, 96> lineBuf{};
         if (compactMode) {
-            std::snprintf(lineBuf.data(), lineBuf.size(), "%s  %.0f FPS (%.1f ms)", apiName.c_str(), measuredFps, measuredMs);
-            ui.TextColored(ShawarmaUI::Color(242, 140, 166, 255), lineBuf.data());
-            std::snprintf(lineBuf.data(), lineBuf.size(), "CPU: %.0f%%  |  GPU: %.0f%%", cpu, gpu);
-            ui.TextColored(ShawarmaUI::Color(255, 175, 65, 255), lineBuf.data());
+            std::string l1 = apiName + "  " + std::to_string(fps) + " FPS (" + FormatFloat1(measuredMs) + " ms)";
+            ui.TextColored(ShawarmaUI::Color(242, 140, 166, 255), l1);
+
+            std::string l2 = "CPU: " + std::to_string(cpu) + "%  |  GPU: " + std::to_string(gpu) + "%";
+            ui.TextColored(ShawarmaUI::Color(255, 175, 65, 255), l2);
         } else {
-            std::snprintf(lineBuf.data(), lineBuf.size(), "GPU:   %.0f %%  (%" PRIu64 " MB)", gpu, vram);
-            ui.TextColored(ShawarmaUI::Color(90, 230, 110, 255), lineBuf.data());
-            std::snprintf(lineBuf.data(), lineBuf.size(), "CPU:   %.0f %%", cpu);
-            ui.TextColored(ShawarmaUI::Color(85, 195, 255, 255), lineBuf.data());
-            std::snprintf(lineBuf.data(), lineBuf.size(), "RAM:   %" PRIu64 " MB  (%" PRIu64 " MB)", ramSys, ramProc);
-            ui.TextColored(ShawarmaUI::Color(255, 175, 65, 255), lineBuf.data());
-            std::snprintf(lineBuf.data(), lineBuf.size(), "%s:  %.0f FPS  (%.1f ms)", apiName.c_str(), measuredFps, measuredMs);
-            ui.TextColored(ShawarmaUI::Color(246, 243, 244, 255), lineBuf.data());
+            std::string l1 = "GPU:   " + std::to_string(gpu) + " %  (" + std::to_string(vram) + " MB)";
+            ui.TextColored(ShawarmaUI::Color(90, 230, 110, 255), l1);
+
+            std::string l2 = "CPU:   " + std::to_string(cpu) + " %";
+            ui.TextColored(ShawarmaUI::Color(85, 195, 255, 255), l2);
+
+            std::string l3 = "RAM:   " + std::to_string(ramSys) + " MB  (" + std::to_string(ramProc) + " MB)";
+            ui.TextColored(ShawarmaUI::Color(255, 175, 65, 255), l3);
+
+            std::string l4 = apiName + ":  " + std::to_string(fps) + " FPS  (" + FormatFloat1(measuredMs) + " ms)";
+            ui.TextColored(ShawarmaUI::Color(246, 243, 244, 255), l4);
         }
     }
 
