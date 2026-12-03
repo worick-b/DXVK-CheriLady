@@ -1,17 +1,11 @@
 #pragma once
 
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#include <vulkan/vulkan.h>
-
 #include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
-#include <cstring>
 #include <functional>
-#include <memory>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -19,6 +13,25 @@
 #include <vector>
 
 namespace ShawarmaUI {
+
+struct Vec2i {
+    int x = 0;
+    int y = 0;
+};
+
+struct Recti {
+    int left = 0;
+    int top = 0;
+    int right = 0;
+    int bottom = 0;
+};
+
+struct GlyphInfo {
+    float u0 = 0.0f, v0 = 0.0f, u1 = 0.0f, v1 = 0.0f;
+    float w = 0.0f, h = 0.0f;
+    float xOff = 0.0f, yOff = 0.0f;
+    float advance = 0.0f;
+};
 
 struct Color {
     uint8_t r = 255;
@@ -119,13 +132,6 @@ struct Style {
     int rounding        = 8;
 };
 
-struct GlyphInfo {
-    float u0 = 0.0f, v0 = 0.0f, u1 = 0.0f, v1 = 0.0f;
-    float w = 0.0f, h = 0.0f;
-    float xOff = 0.0f, yOff = 0.0f;
-    float advance = 0.0f;
-};
-
 class Context {
 public:
     Style style;
@@ -154,6 +160,10 @@ public:
         interactiveRects.reserve(64);
         panelStack.reserve(4);
         overlayDraws.reserve(16);
+    }
+
+    void SetGlyphMap(std::unordered_map<uint32_t, GlyphInfo> map) noexcept {
+        glyphs = std::move(map);
     }
 
     void ApplyTheme(Theme theme) noexcept {
@@ -258,52 +268,37 @@ public:
         return instances;
     }
 
-    bool HandleExternalMessage(UINT msg, WPARAM wParam, LPARAM lParam) noexcept {
-        switch (msg) {
-            case WM_MOUSEMOVE:
-                mousePos = {
-                    static_cast<LONG>(static_cast<int16_t>(LOWORD(lParam))),
-                    static_cast<LONG>(static_cast<int16_t>(HIWORD(lParam)))
-                };
-                return IsAnyItemHovered() || activeDragId != 0 || openComboId != 0;
-            case WM_LBUTTONDOWN:
-                mouseDown = true;
-                mouseClicked = true;
-                return IsAnyItemHovered() || activeDragId != 0 || openComboId != 0;
-            case WM_LBUTTONUP: {
-                bool wasDragging = (activeDragId != 0);
-                mouseDown = false;
-                activeDragId = 0;
-                return IsAnyItemHovered() || wasDragging || openComboId != 0;
-            }
-            case WM_RBUTTONDOWN:
-                rightMouseClicked = true;
-                return IsAnyItemHovered();
-            case WM_KEYDOWN:
-            case WM_SYSKEYDOWN:
-                if (wParam < keyDown.size()) {
-                    if (!keyDown.at(wParam)) keyPressed.at(wParam) = true;
-                    keyDown.at(wParam) = true;
-                }
-                if (openComboId != 0 && wParam == VK_ESCAPE) {
-                    openComboId = 0;
-                    return true;
-                }
-                return false;
-            case WM_KEYUP:
-            case WM_SYSKEYUP:
-                if (wParam < keyDown.size()) keyDown.at(wParam) = false;
-                return false;
-            case WM_KILLFOCUS:
-                mouseDown = false;
-                activeDragId = 0;
-                openComboId = 0;
-                keyDown.fill(false);
-                keyPressed.fill(false);
-                return false;
-            default:
-                return false;
+    void UpdateInputState(Vec2i pos, bool leftDown, bool rightDown,
+                          const std::array<bool, 256>& currentKeys) noexcept {
+        mousePos = pos;
+
+        mouseClicked = (leftDown && !mouseDown);
+        if (!leftDown) activeDragId = 0;
+        mouseDown = leftDown;
+
+        rightMouseClicked = (rightDown && !rightMouseDown);
+        rightMouseDown = rightDown;
+
+        for (size_t i = 0; i < keyDown.size(); ++i) {
+            bool isDown = currentKeys.at(i);
+            keyPressed.at(i) = (isDown && !keyDown.at(i));
+            keyDown.at(i) = isDown;
         }
+
+        if (openComboId != 0 && keyPressed.at(0x1B)) {
+            openComboId = 0;
+        }
+    }
+
+    void ClearInputState() noexcept {
+        mouseDown = false;
+        mouseClicked = false;
+        rightMouseDown = false;
+        rightMouseClicked = false;
+        activeDragId = 0;
+        openComboId = 0;
+        keyDown.fill(false);
+        keyPressed.fill(false);
     }
 
     [[nodiscard]] bool IsAnyItemHovered() const noexcept {
@@ -595,64 +590,9 @@ public:
         return changed;
     }
 
-    [[nodiscard]] std::vector<uint8_t> BuildFontAtlasR8(int& outW, int& outH) {
-        outW = 512; outH = 512;
-        std::vector<uint8_t> pixels(static_cast<size_t>(outW * outH), 0);
-
-        auto dcDel = [](HDC h) noexcept { if (h) DeleteDC(h); };
-        auto objDel = [](HGDIOBJ h) noexcept { if (h) DeleteObject(h); };
-        std::unique_ptr<std::remove_pointer_t<HDC>, decltype(dcDel)> dc(CreateCompatibleDC(nullptr), dcDel);
-        if (!dc) return pixels;
-
-        BITMAPINFO bmi{};
-        bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-        bmi.bmiHeader.biWidth = outW;
-        bmi.bmiHeader.biHeight = -outH;
-        bmi.bmiHeader.biPlanes = 1;
-        bmi.bmiHeader.biBitCount = 32;
-
-        void* bits = nullptr;
-        std::unique_ptr<std::remove_pointer_t<HBITMAP>, decltype(objDel)> bm(
-            CreateDIBSection(dc.get(), &bmi, DIB_RGB_COLORS, &bits, nullptr, 0), objDel);
-        if (!bm || !bits) return pixels;
-
-        HGDIOBJ oldBm = SelectObject(dc.get(), bm.get());
-        std::unique_ptr<std::remove_pointer_t<HFONT>, decltype(objDel)> font(
-            CreateFontW(S(16), 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
-                        OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY,
-                        DEFAULT_PITCH | FF_SWISS, L"Segoe UI"), objDel);
-        HGDIOBJ oldFont = SelectObject(dc.get(), font.get());
-        SetBkColor(dc.get(), RGB(0, 0, 0));
-        SetTextColor(dc.get(), RGB(255, 255, 255));
-
-        int penX = 2, penY = 2, rowH = 0;
-        for (uint32_t cp = 32; cp <= 255; ++cp) {
-            wchar_t ch = static_cast<wchar_t>(cp);
-            SIZE sz{};
-            GetTextExtentPoint32W(dc.get(), &ch, 1, &sz);
-            if (penX + sz.cx + 2 >= outW) { penX = 2; penY += rowH + 2; rowH = 0; }
-            TextOutW(dc.get(), penX, penY, &ch, 1);
-            GlyphInfo g{};
-            g.u0 = static_cast<float>(penX) / outW; g.v0 = static_cast<float>(penY) / outH;
-            g.u1 = static_cast<float>(penX + sz.cx) / outW; g.v1 = static_cast<float>(penY + sz.cy) / outH;
-            g.w = static_cast<float>(sz.cx); g.h = static_cast<float>(sz.cy); g.advance = g.w;
-            glyphs.insert_or_assign(cp, g);
-            penX += sz.cx + 2; rowH = std::max(rowH, static_cast<int>(sz.cy));
-        }
-
-        const auto* src = static_cast<const uint32_t*>(bits);
-        for (size_t i = 0; i < pixels.size(); ++i) {
-            pixels.at(i) = static_cast<uint8_t>(*(src + i) & 0xFF);
-        }
-
-        SelectObject(dc.get(), oldFont);
-        SelectObject(dc.get(), oldBm);
-        return pixels;
-    }
-
 private:
     std::vector<UIInstance> instances;
-    std::vector<RECT> interactiveRects;
+    std::vector<Recti> interactiveRects;
     std::unordered_map<uint32_t, GlyphInfo> glyphs;
     std::unordered_map<int, float> animValues;
 
@@ -670,10 +610,11 @@ private:
     std::chrono::steady_clock::time_point lastFrameTime{};
     bool hasLastFrameTime = false;
     float deltaTime = 0.016f;
-    POINT mousePos = { -1, -1 };
-    bool mouseDown = false, mouseClicked = false, rightMouseClicked = false;
+    Vec2i mousePos = { -1, -1 };
+    bool mouseDown = false, mouseClicked = false;
+    bool rightMouseDown = false, rightMouseClicked = false;
     std::array<bool, 256> keyDown{}; std::array<bool, 256> keyPressed{};
-    std::string pendingTooltipText; POINT pendingTooltipPos = { 0, 0 };
+    std::string pendingTooltipText; Vec2i pendingTooltipPos = { 0, 0 };
 
     [[nodiscard]] uint32_t PackColor(Color c) const noexcept {
         return isSrgbSwapchain ? c.PackLinearABGR() : c.PackABGR();
