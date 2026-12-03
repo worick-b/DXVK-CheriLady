@@ -61,10 +61,6 @@ dxvk_shaders = files([
   '../worickb/worickb_master.frag',
   '../worickb/worickb_ui_vert.vert',
   '../worickb/worickb_ui_frag.frag',
-
-  '../worickb/worickb_limiter_win32.cpp',
-  '../worickb/worickb_sensors_win32.cpp',
-  '../worickb/worickb_screenshot_win32.cpp',
 ])
 
 dxvk_src = [
@@ -129,6 +125,10 @@ dxvk_src = [
   'hud/dxvk_hud_font.cpp',
   'hud/dxvk_hud_item.cpp',
   'hud/dxvk_hud_renderer.cpp',
+
+  '../worickb/worickb_limiter_win32.cpp',
+  '../worickb/worickb_sensors_win32.cpp',
+  '../worickb/worickb_screenshot_win32.cpp',
 ]
 
 thread_dep = dependency('threads')
