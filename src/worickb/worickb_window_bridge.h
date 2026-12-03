@@ -43,8 +43,11 @@ public:
         bool rightDown = (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
 
         std::array<bool, 256> keys{};
-        constexpr std::array<int, 6> watchedKeys = {
-            VK_ESCAPE, VK_INSERT, VK_HOME, VK_DELETE, VK_F9, VK_SNAPSHOT
+        constexpr std::array<int, 21> watchedKeys = {
+            VK_ESCAPE, VK_PAUSE, VK_PRIOR, VK_NEXT, VK_END, VK_HOME,
+            VK_INSERT, VK_DELETE, VK_SNAPSHOT,
+            VK_F1, VK_F2, VK_F3, VK_F4, VK_F5, VK_F6,
+            VK_F7, VK_F8, VK_F9, VK_F10, VK_F11, VK_F12
         };
         for (int vk : watchedKeys) {
             keys.at(static_cast<size_t>(vk)) = (GetAsyncKeyState(vk) & 0x8000) != 0;
