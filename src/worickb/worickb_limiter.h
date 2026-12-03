@@ -56,7 +56,7 @@ public:
         saveNeeded |= ui.SliderFloat(fpsLimit, 10.0f, 360.0f, -1, 24, FormatFps(fpsLimit).c_str());
         ui.Tooltip(tr.fpsLimitTip);
 
-        saveNeeded |= ui.SliderFloat(fpsBg, 10.0f, 360.0f, -1, 24, FormatFps(fpsBg).c_str());
+        saveNeeded |= ui.SliderFloat(fpsLimitBg, 10.0f, 360.0f, -1, 24, FormatFps(fpsLimitBg).c_str());
         ui.Tooltip(tr.fpsBgTip);
 
         ui.Spacing();
