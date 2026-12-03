@@ -98,8 +98,8 @@ namespace dxvk {
         static_cast<int>(m_wbShotHeight),
         stride,
         m_wbShotSwapRb,
-        true,
-        true
+        false, // copyToClipboard = false (nao sobrescreve seu Ctrl+V)
+        true   // saveToDisk = true (salva apenas o .png em Screenshots/)
       );
       m_wbShotPending = false;
     }
