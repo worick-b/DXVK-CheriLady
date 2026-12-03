@@ -182,7 +182,7 @@ void main() {
 
     // PASSO 4: DITHERING / DEBAND DE CUSTO ZERO
     if (u.ENABLE_DEBAND != 0) {
-        float dither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+        float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
         col += (dither - 0.5) * (1.5 / 255.0);
     }
 
