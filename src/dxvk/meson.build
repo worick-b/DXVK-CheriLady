@@ -56,14 +56,12 @@ dxvk_shaders = files([
 
   'hud/shaders/hud_text_frag.frag',
   'hud/shaders/hud_text_vert.vert',
-  
-  // Adicionar shaders do WorickB em dxvk_shaders:
+
   '../worickb/worickb_post.vert',
   '../worickb/worickb_master.frag',
   '../worickb/worickb_ui_vert.vert',
   '../worickb/worickb_ui_frag.frag',
 
-  // Adicionar fontes `.cpp` do WorickB em dxvk_src:
   '../worickb/worickb_limiter_win32.cpp',
   '../worickb/worickb_sensors_win32.cpp',
   '../worickb/worickb_screenshot_win32.cpp',
