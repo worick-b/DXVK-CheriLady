@@ -6,10 +6,12 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <functional>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -28,11 +30,26 @@ struct Color {
     constexpr Color(uint8_t red, uint8_t green, uint8_t blue, uint8_t alpha = 255) noexcept
         : r(red), g(green), b(blue), a(alpha) {}
 
+    [[nodiscard]] static uint8_t SrgbToLinearByte(uint8_t c) noexcept {
+        const float s = static_cast<float>(c) / 255.0f;
+        const float lin = (s <= 0.04045f)
+            ? (s / 12.92f)
+            : std::pow((s + 0.055f) / 1.055f, 2.4f);
+        return static_cast<uint8_t>(std::clamp(std::round(lin * 255.0f), 0.0f, 255.0f));
+    }
+
     [[nodiscard]] constexpr uint32_t PackABGR() const noexcept {
         return (static_cast<uint32_t>(a) << 24) |
                (static_cast<uint32_t>(b) << 16) |
                (static_cast<uint32_t>(g) << 8)  |
                static_cast<uint32_t>(r);
+    }
+
+    [[nodiscard]] uint32_t PackLinearABGR() const noexcept {
+        return (static_cast<uint32_t>(a) << 24) |
+               (static_cast<uint32_t>(SrgbToLinearByte(b)) << 16) |
+               (static_cast<uint32_t>(SrgbToLinearByte(g)) << 8)  |
+               static_cast<uint32_t>(SrgbToLinearByte(r));
     }
 
     [[nodiscard]] static Color Lerp(Color a, Color b, float t) noexcept {
@@ -51,17 +68,14 @@ struct alignas(16) UIInstance {
     float    posY      = 0.0f;
     float    sizeW     = 0.0f;
     float    sizeH     = 0.0f;
-
     float    uvMinX    = 0.0f;
     float    uvMinY    = 0.0f;
     float    uvMaxX    = 0.0f;
     float    uvMaxY    = 0.0f;
-
     uint32_t colTop    = 0xFFFFFFFF;
     uint32_t colBot    = 0xFFFFFFFF;
     uint32_t colBorder = 0x00000000;
     float    radius    = 0.0f;
-
     uint32_t mode      = 0;
     float    borderW   = 1.0f;
     float    pad0      = 0.0f;
@@ -117,6 +131,7 @@ public:
     Style style;
     Theme currentTheme = Theme::TealGold;
     float dpiScale = 1.0f;
+    bool  isSrgbSwapchain = false;
 
     struct [[nodiscard]] PanelScope {
         Context& ctx;
@@ -168,6 +183,15 @@ public:
             style.buttonGradEnd = Color(92, 22, 148, 245);
             style.toggleActive  = Color(123, 31, 162, 240);
             style.accent        = Color(206, 147, 216, 255);
+        } else if (theme == Theme::RoseGold) {
+            style.panelBg       = Color(30, 22, 26, 230);
+            style.border        = Color(232, 168, 152, 165);
+            style.borderFocus   = Color(244, 184, 168, 255);
+            style.sliderGrab    = Color(224, 148, 136, 255);
+            style.button        = Color(208, 132, 122, 235);
+            style.buttonGradEnd = Color(168, 98, 96, 245);
+            style.toggleActive  = Color(216, 138, 128, 240);
+            style.accent        = Color(246, 192, 176, 255);
         } else if (theme == Theme::LightClean) {
             style.panelBg       = Color(236, 241, 248, 242);
             style.popupBg       = Color(242, 246, 252, 250);
@@ -200,8 +224,14 @@ public:
         panelStack.clear();
         pendingTooltipText.clear();
 
-        DWORD now = GetTickCount();
-        deltaTime = (lastFrameTime == 0) ? 0.016f : std::min(0.06f, (now - lastFrameTime) / 1000.0f);
+        const auto now = std::chrono::steady_clock::now();
+        if (!hasLastFrameTime) {
+            deltaTime = 0.016f;
+            hasLastFrameTime = true;
+        } else {
+            const float elapsed = std::chrono::duration<float>(now - lastFrameTime).count();
+            deltaTime = std::clamp(elapsed, 0.001f, 0.06f);
+        }
         lastFrameTime = now;
         widgetCounter = 0;
 
@@ -231,7 +261,10 @@ public:
     bool HandleExternalMessage(UINT msg, WPARAM wParam, LPARAM lParam) noexcept {
         switch (msg) {
             case WM_MOUSEMOVE:
-                mousePos = { static_cast<short>(LOWORD(lParam)), static_cast<short>(HIWORD(lParam)) };
+                mousePos = {
+                    static_cast<LONG>(static_cast<int16_t>(LOWORD(lParam))),
+                    static_cast<LONG>(static_cast<int16_t>(HIWORD(lParam)))
+                };
                 return IsAnyItemHovered() || activeDragId != 0 || openComboId != 0;
             case WM_LBUTTONDOWN:
                 mouseDown = true;
@@ -268,8 +301,9 @@ public:
                 keyDown.fill(false);
                 keyPressed.fill(false);
                 return false;
+            default:
+                return false;
         }
-        return false;
     }
 
     [[nodiscard]] bool IsAnyItemHovered() const noexcept {
@@ -564,24 +598,40 @@ public:
     [[nodiscard]] std::vector<uint8_t> BuildFontAtlasR8(int& outW, int& outH) {
         outW = 512; outH = 512;
         std::vector<uint8_t> pixels(static_cast<size_t>(outW * outH), 0);
-        HDC dc = CreateCompatibleDC(nullptr);
-        BITMAPINFO bmi{}; bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-        bmi.bmiHeader.biWidth = outW; bmi.bmiHeader.biHeight = -outH;
-        bmi.bmiHeader.biPlanes = 1; bmi.bmiHeader.biBitCount = 32;
+
+        auto dcDel = [](HDC h) noexcept { if (h) DeleteDC(h); };
+        auto objDel = [](HGDIOBJ h) noexcept { if (h) DeleteObject(h); };
+        std::unique_ptr<std::remove_pointer_t<HDC>, decltype(dcDel)> dc(CreateCompatibleDC(nullptr), dcDel);
+        if (!dc) return pixels;
+
+        BITMAPINFO bmi{};
+        bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+        bmi.bmiHeader.biWidth = outW;
+        bmi.bmiHeader.biHeight = -outH;
+        bmi.bmiHeader.biPlanes = 1;
+        bmi.bmiHeader.biBitCount = 32;
+
         void* bits = nullptr;
-        HBITMAP bm = CreateDIBSection(dc, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
-        HGDIOBJ oldBm = SelectObject(dc, bm);
-        HFONT font = CreateFontW(S(16), 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
-                                 OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Segoe UI");
-        HGDIOBJ oldFont = SelectObject(dc, font);
-        SetBkColor(dc, RGB(0, 0, 0)); SetTextColor(dc, RGB(255, 255, 255));
+        std::unique_ptr<std::remove_pointer_t<HBITMAP>, decltype(objDel)> bm(
+            CreateDIBSection(dc.get(), &bmi, DIB_RGB_COLORS, &bits, nullptr, 0), objDel);
+        if (!bm || !bits) return pixels;
+
+        HGDIOBJ oldBm = SelectObject(dc.get(), bm.get());
+        std::unique_ptr<std::remove_pointer_t<HFONT>, decltype(objDel)> font(
+            CreateFontW(S(16), 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+                        OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY,
+                        DEFAULT_PITCH | FF_SWISS, L"Segoe UI"), objDel);
+        HGDIOBJ oldFont = SelectObject(dc.get(), font.get());
+        SetBkColor(dc.get(), RGB(0, 0, 0));
+        SetTextColor(dc.get(), RGB(255, 255, 255));
 
         int penX = 2, penY = 2, rowH = 0;
         for (uint32_t cp = 32; cp <= 255; ++cp) {
             wchar_t ch = static_cast<wchar_t>(cp);
-            SIZE sz{}; GetTextExtentPoint32W(dc, &ch, 1, &sz);
+            SIZE sz{};
+            GetTextExtentPoint32W(dc.get(), &ch, 1, &sz);
             if (penX + sz.cx + 2 >= outW) { penX = 2; penY += rowH + 2; rowH = 0; }
-            TextOutW(dc, penX, penY, &ch, 1);
+            TextOutW(dc.get(), penX, penY, &ch, 1);
             GlyphInfo g{};
             g.u0 = static_cast<float>(penX) / outW; g.v0 = static_cast<float>(penY) / outH;
             g.u1 = static_cast<float>(penX + sz.cx) / outW; g.v1 = static_cast<float>(penY + sz.cy) / outH;
@@ -589,10 +639,14 @@ public:
             glyphs.insert_or_assign(cp, g);
             penX += sz.cx + 2; rowH = std::max(rowH, static_cast<int>(sz.cy));
         }
+
         const auto* src = static_cast<const uint32_t*>(bits);
-        for (size_t i = 0; i < pixels.size(); ++i) pixels.at(i) = static_cast<uint8_t>(*(src + i) & 0xFF);
-        SelectObject(dc, oldFont); DeleteObject(font);
-        SelectObject(dc, oldBm); DeleteObject(bm); DeleteDC(dc);
+        for (size_t i = 0; i < pixels.size(); ++i) {
+            pixels.at(i) = static_cast<uint8_t>(*(src + i) & 0xFF);
+        }
+
+        SelectObject(dc.get(), oldFont);
+        SelectObject(dc.get(), oldBm);
         return pixels;
     }
 
@@ -613,12 +667,17 @@ private:
     int clientW = 0, clientH = 0, cursorX = 0, cursorY = 0, regionLeft = 0, regionRight = 0;
     int lastItemTop = 0, lastItemBottom = 0, lastItemLeft = 0, lastItemRight = 0;
     int widgetCounter = 0, activeDragId = 0, openComboId = 0;
-    DWORD lastFrameTime = 0; float deltaTime = 0.016f;
+    std::chrono::steady_clock::time_point lastFrameTime{};
+    bool hasLastFrameTime = false;
+    float deltaTime = 0.016f;
     POINT mousePos = { -1, -1 };
     bool mouseDown = false, mouseClicked = false, rightMouseClicked = false;
     std::array<bool, 256> keyDown{}; std::array<bool, 256> keyPressed{};
     std::string pendingTooltipText; POINT pendingTooltipPos = { 0, 0 };
 
+    [[nodiscard]] uint32_t PackColor(Color c) const noexcept {
+        return isSrgbSwapchain ? c.PackLinearABGR() : c.PackABGR();
+    }
     [[nodiscard]] int S(int v) const noexcept { return static_cast<int>(std::round(v * dpiScale)); }
     [[nodiscard]] static constexpr std::string_view StripIdSuffix(std::string_view label) noexcept {
         size_t pos = label.find("##");
@@ -651,7 +710,7 @@ private:
     void EmitRect(int x, int y, int w, int h, int radius, Color topCol, Color botCol, Color borderCol) {
         if (w <= 0 || h <= 0) return;
         UIInstance inst{ static_cast<float>(x), static_cast<float>(y), static_cast<float>(w), static_cast<float>(h),
-                         0.0f, 0.0f, 0.0f, 0.0f, topCol.PackABGR(), botCol.PackABGR(), borderCol.PackABGR(),
+                         0.0f, 0.0f, 0.0f, 0.0f, PackColor(topCol), PackColor(botCol), PackColor(borderCol),
                          static_cast<float>(radius), 0, 1.0f, 0.0f, 0.0f };
         instances.push_back(inst);
     }
@@ -667,9 +726,9 @@ private:
     }
     void EmitText(int x, int y, std::string_view utf8, Color col) {
         float penX = static_cast<float>(x);
-        uint32_t packed = col.PackABGR();
+        uint32_t packed = PackColor(col);
         bool isLightText = (static_cast<int>(col.r) + col.g + col.b) > 380;
-        uint32_t shadow = Color(8, 10, 14, static_cast<uint8_t>(col.a * 0.85f)).PackABGR();
+        uint32_t shadow = PackColor(Color(8, 10, 14, static_cast<uint8_t>(col.a * 0.85f)));
         for (size_t i = 0; i < utf8.size(); ++i) {
             uint32_t cp = static_cast<unsigned char>(utf8.at(i));
             if ((cp & 0xE0) == 0xC0 && i + 1 < utf8.size()) cp = ((cp & 0x1F) << 6) | (static_cast<unsigned char>(utf8.at(++i)) & 0x3F);
