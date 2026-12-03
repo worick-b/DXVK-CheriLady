@@ -22,10 +22,13 @@ namespace dxvk {
   }
 
   DxvkSwapchainBlitter::~DxvkSwapchainBlitter() {
-    WorickB::Engine::Instance().ShutdownModules();
+    WorickB::Engine::Instance().DetachWindow();
   }
 
   void DxvkSwapchainBlitter::presentImage(DxvkContext* ctx, const Rc<DxvkImageView>& dstView, VkRect2D dstRect, const Rc<DxvkImageView>& srcView, VkRect2D srcRect) {
+    if (ctx == nullptr || dstView == nullptr || srcView == nullptr)
+      return;
+
     if (m_gammaDirty)
       this->updateGammaTexture(ctx);
 
@@ -37,6 +40,8 @@ namespace dxvk {
       srcRect.offset = { 0, 0 };
       srcRect.extent = { srcView->imageInfo().extent.width, srcView->imageInfo().extent.height };
     }
+    if (!dstRect.extent.width || !dstRect.extent.height)
+      return;
 
     auto& engine = WorickB::Engine::Instance();
     HWND fgWnd = GetForegroundWindow();
@@ -62,7 +67,7 @@ namespace dxvk {
       usedResolveImage = true;
     }
 
-    if (engine.shaderEnabled) {
+    if (engine.shaderEnabled && m_wbVsPost != nullptr && m_wbFsMaster != nullptr) {
       if (!usedResolveImage) {
         if (m_resolveImage == nullptr || m_resolveImage->info().extent != colorSrc->imageInfo().extent || m_resolveImage->info().format != colorSrc->imageInfo().format)
           this->createResolveImage(colorSrc->imageInfo());
@@ -117,8 +122,11 @@ namespace dxvk {
         VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_HOST_READ_BIT
       };
       m_wbShotBuffer = m_device->createBuffer(bufInfo, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+      if (m_wbShotBuffer == nullptr) return;
       m_wbShotSlice = m_wbShotBuffer->allocSlice();
     }
+
+    if (m_wbShotSlice.mapPtr == nullptr) return;
 
     VkImageSubresourceLayers sub{ VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
     ctx->copyImageToBuffer(m_wbShotBuffer, m_wbShotSlice.offset, 0, 0, dstView->image(), sub, { 0, 0, 0 }, imgInfo.extent);
@@ -146,7 +154,7 @@ namespace dxvk {
 
     DxvkImageCreateInfo imgInfo{ VK_IMAGE_TYPE_2D, VK_FORMAT_R8_UNORM, 0, VK_SAMPLE_COUNT_1_BIT, { 512, 512, 1 }, 1, 1,
       VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-      VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_SHADER_READ_BIT, VK_IMAGE_TILING_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
+      VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_SHADER_READ_BIT, VK_IMAGE_TILING_OPTIMAL, VK_IMAGE_LAYOUT_UNDEFINED };
     m_wbFontImg = m_device->createImage(imgInfo, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 
     DxvkImageViewCreateInfo viewInfo{ VK_IMAGE_VIEW_TYPE_2D, VK_FORMAT_R8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT, VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
@@ -181,6 +189,15 @@ namespace dxvk {
   }
 
   void DxvkSwapchainBlitter::renderWorickBPass(DxvkContext* ctx, const Rc<DxvkImageView>& dstView, VkRect2D dstRect, const Rc<DxvkImageView>& srcView) {
+    auto& engine = WorickB::Engine::Instance();
+    engine.shaderParams.pixelSize.at(0) = 1.0f / static_cast<float>(dstRect.extent.width);
+    engine.shaderParams.pixelSize.at(1) = 1.0f / static_cast<float>(dstRect.extent.height);
+
+    auto uboSlice = m_wbUbo->allocSlice();
+    if (uboSlice.mapPtr == nullptr) return;
+    std::memcpy(uboSlice.mapPtr, &engine.shaderParams, sizeof(WorickBShaderParams));
+    ctx->invalidateBuffer(m_wbUbo, uboSlice);
+
     DxvkInputAssemblyState iaState{ VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VK_FALSE, 0 };
     ctx->setInputAssemblyState(iaState); ctx->setInputLayout(0, nullptr, 0, nullptr);
     DxvkRasterizerState rsState{ VK_POLYGON_MODE_FILL, VK_CULL_MODE_NONE, VK_FRONT_FACE_CLOCKWISE, VK_FALSE, VK_FALSE, VK_CONSERVATIVE_RASTERIZATION_MODE_DISABLED_EXT, VK_SAMPLE_COUNT_1_BIT };
@@ -199,13 +216,8 @@ namespace dxvk {
     ctx->bindRenderTargets(rt);
     ctx->discardImageView(dstView, VK_IMAGE_ASPECT_COLOR_BIT);
 
-    auto& engine = WorickB::Engine::Instance();
-    engine.shaderParams.pixelSize.at(0) = 1.0f / static_cast<float>(dstRect.extent.width);
-    engine.shaderParams.pixelSize.at(1) = 1.0f / static_cast<float>(dstRect.extent.height);
-    ctx->updateBuffer(m_wbUbo, 0, sizeof(WorickBShaderParams), &engine.shaderParams);
-
     ctx->bindResourceSampler(0, m_wbLinearSampler); ctx->bindResourceView(0, srcView, nullptr);
-    ctx->bindResourceBuffer(1, DxvkBufferSlice(m_wbUbo, 0, sizeof(WorickBShaderParams)));
+    ctx->bindResourceBuffer(1, DxvkBufferSlice(m_wbUbo, uboSlice.offset, sizeof(WorickBShaderParams)));
     ctx->bindShader(VK_SHADER_STAGE_VERTEX_BIT, m_wbVsPost);
     ctx->bindShader(VK_SHADER_STAGE_FRAGMENT_BIT, m_wbFsMaster);
     ctx->draw(3, 1, 0, 0);
@@ -215,13 +227,19 @@ namespace dxvk {
     if (!m_wbFontUploaded) {
       int w = 0, h = 0;
       auto px = ShawarmaUI::FontAtlasBuilderGDI::BuildR8(WorickB::Engine::Instance().ui, w, h);
-      DxvkBufferCreateInfo stgInfo{ px.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_READ_BIT };
-      auto stg = m_device->createBuffer(stgInfo, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-      auto sl = stg->allocSlice();
-      std::memcpy(sl.mapPtr, px.data(), px.size());
-      ctx->invalidateBuffer(stg, sl);
-      ctx->copyBufferToImage(m_wbFontImg, { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 }, { 0, 0, 0 },
-                             { static_cast<uint32_t>(w), static_cast<uint32_t>(h), 1 }, stg, sl.offset, 0, 0);
+      if (!px.empty() && m_wbFontImg != nullptr) {
+        DxvkBufferCreateInfo stgInfo{ px.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_READ_BIT };
+        auto stg = m_device->createBuffer(stgInfo, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+        if (stg != nullptr) {
+          auto sl = stg->allocSlice();
+          if (sl.mapPtr != nullptr) {
+            std::memcpy(sl.mapPtr, px.data(), px.size());
+            ctx->invalidateBuffer(stg, sl);
+            ctx->copyBufferToImage(m_wbFontImg, { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 }, { 0, 0, 0 },
+                                   { static_cast<uint32_t>(w), static_cast<uint32_t>(h), 1 }, stg, sl.offset, 0, 0);
+          }
+        }
+      }
       m_wbFontUploaded = true;
     }
 
@@ -233,6 +251,7 @@ namespace dxvk {
     const size_t count = std::min<size_t>(instances.size(), 4096);
     const size_t bytes = count * sizeof(ShawarmaUI::UIInstance);
     auto ssboSlice = m_wbUiSsbo->allocSlice();
+    if (ssboSlice.mapPtr == nullptr) return;
     std::memcpy(ssboSlice.mapPtr, instances.data(), bytes);
     ctx->invalidateBuffer(m_wbUiSsbo, ssboSlice);
 
