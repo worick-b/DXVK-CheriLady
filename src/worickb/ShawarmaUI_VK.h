@@ -317,6 +317,13 @@ public:
         return (vkCode < keyDown.size()) ? keyDown.at(vkCode) : false;
     }
 
+    [[nodiscard]] unsigned int GetFirstKeyPressed() const noexcept {
+        for (size_t i = 1; i < keyPressed.size(); ++i) {
+            if (keyPressed.at(i)) return static_cast<unsigned int>(i);
+        }
+        return 0;
+    }
+
     [[nodiscard]] int GetAvailWidth() const noexcept { return std::max(0, regionRight - cursorX); }
     [[nodiscard]] int GetClientWidth() const noexcept { return clientW; }
     [[nodiscard]] int GetClientHeight() const noexcept { return clientH; }
