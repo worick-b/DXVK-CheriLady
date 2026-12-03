@@ -44,7 +44,6 @@ namespace dxvk {
     bool                  m_wbFontUploaded = false;
 
     Rc<DxvkBuffer>        m_wbShotBuffer;
-    DxvkBufferSliceHandle m_wbShotSlice = { };
     uint32_t              m_wbShotWidth = 0;
     uint32_t              m_wbShotHeight = 0;
     bool                  m_wbShotSwapRb = false;
@@ -64,8 +63,8 @@ namespace dxvk {
 
     void initWorickBResources();
     void renderWorickBPass(DxvkContext* ctx, const Rc<DxvkImageView>& dstView, VkRect2D dstRect, const Rc<DxvkImageView>& srcView);
-    void renderWorickBUi(DxvkContext* ctx, const Rc<DxvkImageView>& dstView, VkRect2D dstRect);
-    void processWorickBScreenshot(DxvkContext* ctx, const Rc<DxvkImageView>& dstView);
+    void renderWorickBUi(DxvkContext* ctx, const Rc<DxvkImageView>& dstView, VkRect2D dstRect, bool& outTakeShot);
+    void processWorickBScreenshot(DxvkContext* ctx, const Rc<DxvkImageView>& dstView, bool takeShot);
     void draw(DxvkContext* ctx, const Rc<DxvkShader>& fs, const Rc<DxvkImageView>& dstView, VkRect2D dstRect, const Rc<DxvkImageView>& srcView, VkRect2D srcRect);
     void resolve(DxvkContext* ctx, const Rc<DxvkImageView>& dstView, const Rc<DxvkImageView>& srcView);
     void updateGammaTexture(DxvkContext* ctx);
