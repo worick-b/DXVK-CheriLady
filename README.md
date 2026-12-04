@@ -28,7 +28,7 @@ Choose the package from the **[Releases](../../releases)** page that matches you
 
 | Release Package | Target Architecture | Recommended For |
 | :--- | :--- | :--- |
-| **`...-AVX.zip`** | `x64: AVX` + `x86: SSE4.2` | **Modern PCs & Laptops** (Up from Intel Core 2nd Gen / AMD Opteron & FX) |
+| **`...-AVX.zip`** | `x64: AVX & x86: SSE4.2` | **Modern PCs & Laptops** (Up from Intel Core 2nd Gen / AMD Opteron & FX) |
 | **`...-SSE4.2.zip`** | `x64 & x86: SSE4.2` | **Intel Laptops without AVX** (Celeron / Pentium N-series, Atom, 1st Gen Core) |
 | **`...-Legacy-SSE2.zip`** | `x64 & x86: SSE2` | **Android (Winlator / Box64)** and legacy pre-2008 CPUs |
 
