@@ -207,24 +207,24 @@ public:
             style.toggleHover   = Color(246, 118, 168, 255);
             style.accent        = Color(255, 182, 206, 255);
         } else if (theme == Theme::LightClean) {
-            style.panelBg       = Color(246, 248, 252, 242);
-            style.popupBg       = Color(248, 250, 253, 250);
-            style.tooltipBg     = Color(32, 38, 50, 245);
-            style.border        = Color(186, 196, 212, 195);
-            style.borderFocus   = Color(45, 110, 215, 255);
-            style.text          = Color(28, 34, 46, 255);
-            style.textDim       = Color(96, 108, 128, 255);
-            style.frameBg       = Color(224, 230, 240, 225);
-            style.frameHover    = Color(212, 220, 234, 240);
-            style.checkMark     = Color(45, 110, 215, 255);
+            style.panelBg       = Color(246, 248, 252, 245);
+            style.popupBg       = Color(248, 250, 253, 252);
+            style.tooltipBg     = Color(22, 26, 36, 248);
+            style.border        = Color(165, 176, 196, 210);
+            style.borderFocus   = Color(32, 92, 198, 255);
+            style.text          = Color(12, 15, 22, 255);
+            style.textDim       = Color(48, 56, 72, 255);
+            style.frameBg       = Color(220, 226, 238, 235);
+            style.frameHover    = Color(206, 214, 230, 245);
+            style.checkMark     = Color(32, 92, 198, 255);
             style.sliderGrab    = Color(45, 110, 215, 255);
-            style.button        = Color(56, 122, 226, 245);
-            style.buttonGradEnd = Color(36, 94, 196, 250);
-            style.buttonHover   = Color(72, 136, 236, 255);
-            style.buttonActive  = Color(30, 82, 176, 255);
-            style.toggleActive  = Color(48, 118, 224, 245);
-            style.toggleHover   = Color(66, 134, 238, 255);
-            style.accent        = Color(38, 102, 204, 255);
+            style.button        = Color(45, 108, 214, 248);
+            style.buttonGradEnd = Color(28, 82, 182, 252);
+            style.buttonHover   = Color(62, 124, 228, 255);
+            style.buttonActive  = Color(24, 72, 165, 255);
+            style.toggleActive  = Color(42, 106, 212, 248);
+            style.toggleHover   = Color(58, 122, 226, 255);
+            style.accent        = Color(18, 48, 112, 255);
         }
     }
 
@@ -550,12 +550,9 @@ public:
         float hoverT = Animate(id * 2, (hovered || dragging) ? 1.0f : 0.0f, 16.0f);
         Color trackCol = Color::Lerp(style.frameBg, style.frameHover, hoverT);
         Color fillCol = style.sliderGrab, knobCol = Color::Lerp(fillCol, style.text, 0.55f);
-        Color overlayCol = (currentTheme == Theme::LightClean && norm > 0.45f)
-                         ? Color(248, 250, 253, 255)
-                         : style.text;
         std::string overlayCopy(overlayUtf8);
 
-        QueueOrDraw([this, x, y, w, h, norm, trackCol, fillCol, knobCol, overlayCol, overlayCopy = std::move(overlayCopy)]() {
+        QueueOrDraw([this, x, y, w, h, norm, trackCol, fillCol, knobCol, overlayCopy = std::move(overlayCopy)]() {
             int trackH = std::max(S(14), h), trackY = y + (h - trackH) / 2, radius = trackH / 2;
             EmitRect(x, trackY, w, trackH, radius, trackCol, trackCol, style.border);
             int pad = S(3), grabSz = std::max(S(8), trackH - pad * 2);
@@ -565,7 +562,7 @@ public:
             EmitRect(grabX, trackY + (trackH - grabSz) / 2, grabSz, grabSz, grabSz / 2, knobCol, knobCol, fillCol);
             if (!overlayCopy.empty()) {
                 int tx = x + std::max(0, (w - CalcTextWidth(overlayCopy)) / 2);
-                EmitText(tx, y + (h - S(16)) / 2, overlayCopy, overlayCol);
+                EmitText(tx, y + (h - S(16)) / 2, overlayCopy, style.text);
             }
         });
 
