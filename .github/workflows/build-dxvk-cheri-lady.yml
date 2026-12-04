@@ -64,17 +64,23 @@ jobs:
           mkdir -p release/${{ matrix.pkg_name }}/x64
           mkdir -p release/${{ matrix.pkg_name }}/x86
 
+          # DLLs 64-bit
           cp build-x64/src/d3d9/d3d9.dll release/${{ matrix.pkg_name }}/x64/ || true
           cp build-x64/src/d3d10/d3d10core.dll release/${{ matrix.pkg_name }}/x64/ || true
           cp build-x64/src/d3d11/d3d11.dll release/${{ matrix.pkg_name }}/x64/ || true
           cp build-x64/src/dxgi/dxgi.dll release/${{ matrix.pkg_name }}/x64/ || true
 
+          # DLLs 32-bit
           cp build-x86/src/ddraw/ddraw.dll release/${{ matrix.pkg_name }}/x86/ || true
           cp build-x86/src/d3d8/d3d8.dll release/${{ matrix.pkg_name }}/x86/ || true
           cp build-x86/src/d3d9/d3d9.dll release/${{ matrix.pkg_name }}/x86/ || true
           cp build-x86/src/d3d10/d3d10core.dll release/${{ matrix.pkg_name }}/x86/ || true
           cp build-x86/src/d3d11/d3d11.dll release/${{ matrix.pkg_name }}/x86/ || true
           cp build-x86/src/dxgi/dxgi.dll release/${{ matrix.pkg_name }}/x86/ || true
+
+          # Remove qualquer símbolo COFF/debug restante
+          x86_64-w64-mingw32-strip --strip-all release/${{ matrix.pkg_name }}/x64/*.dll || true
+          i686-w64-mingw32-strip --strip-all release/${{ matrix.pkg_name }}/x86/*.dll || true
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
