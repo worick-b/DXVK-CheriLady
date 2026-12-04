@@ -50,7 +50,7 @@ namespace dxvk {
       GetWindowThreadProcessId(fgWnd, &pid);
       if (pid == GetCurrentProcessId()) engine.AttachWindow(fgWnd);
     }
-    engine.InitModules("DXVK-Sarek");
+    engine.InitModules("DXVK-CL");
 
     const VkFormat dstFmt = dstView->imageInfo().format;
     engine.ui.isSrgbSwapchain = (dstFmt == VK_FORMAT_B8G8R8A8_SRGB || dstFmt == VK_FORMAT_R8G8B8A8_SRGB);
