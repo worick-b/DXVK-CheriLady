@@ -20,7 +20,7 @@ struct SuiteConfig {
     float bgAlpha            = 0.0f;
     float posX               = -1.0f;
     float posY               = 16.0f;
-    unsigned int screenshotKeyVk = 0x7B; // VK_F12
+    unsigned int screenshotKeyVk = 0x2C; // VK_SNAPSHOT (Print Screen / SysRq)
 
     static std::filesystem::path GetConfigPath() {
         std::error_code ec;
