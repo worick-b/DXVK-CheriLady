@@ -125,7 +125,9 @@ public:
         } else if (activeTab == 2) {
             monitor.DrawSettingsUI(ui, sharedLang);
         } else if (activeTab == 3) {
-            if (ui.Button(isEn ? "Switch UI Theme" : "Alternar Tema da UI", -1, 30)) {
+            std::string themeBtn = isEn ? "Theme: " : "Tema: ";
+            themeBtn += ui.GetCurrentThemeName();
+            if (ui.Button(themeBtn, -1, 30)) {
                 ui.CycleTheme();
             }
             ui.Spacing();
