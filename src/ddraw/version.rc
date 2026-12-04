@@ -20,7 +20,7 @@ BEGIN
       VALUE "InternalName",     "DDraw.dll"
       VALUE "LegalCopyright",   "zlib/libpng license"
       VALUE "OriginalFilename", "DDraw.dll"
-      VALUE "ProductName",      "DXVK"
+      VALUE "ProductName",      "DXVK_Cheri-Lady"
       VALUE "ProductVersion",   "4.07.00.0700"
     END
   END
