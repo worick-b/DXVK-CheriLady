@@ -16,8 +16,8 @@ jobs:
       matrix:
         include:
           - simd: sse2
-            label: Winlator-SSE2
-            pkg_name: DXVK-Cheri_Lady-Winlator-SSE2
+            label: Legacy-SSE2
+            pkg_name: DXVK-Cheri_Lady-Legacy-SSE2
           - simd: sse4.2
             label: SSE4.2
             pkg_name: DXVK-Cheri_Lady-SSE4.2
@@ -125,7 +125,7 @@ jobs:
         run: |
           cd artifacts
           TAG="${{ steps.tag.outputs.name }}"
-          zip -r "DXVK-Cheri_Lady-${TAG}-Winlator-SSE2.zip" DXVK-Cheri_Lady-Winlator-SSE2/
+          zip -r "DXVK-Cheri_Lady-${TAG}-Legacy-SSE2.zip" DXVK-Cheri_Lady-Legacy-SSE2/
           zip -r "DXVK-Cheri_Lady-${TAG}-SSE4.2.zip" DXVK-Cheri_Lady-SSE4.2/
           zip -r "DXVK-Cheri_Lady-${TAG}-AVX.zip" DXVK-Cheri_Lady-AVX/
 
