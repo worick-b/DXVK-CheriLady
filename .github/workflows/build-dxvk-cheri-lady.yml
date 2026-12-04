@@ -44,11 +44,6 @@ jobs:
           sudo apt-get -o Acquire::http::Timeout="15" -o Acquire::Retries="5" install -y --no-install-recommends \
             meson ninja-build glslang-tools ccache g++-mingw-w64-x86-64-win32 g++-mingw-w64-i686-win32
 
-      - name: Setup ccache
-        uses: hendrikmuhs/ccache-action@v1.2
-        with:
-          key: ${{ matrix.simd }}
-
       - name: Compile x64 (${{ matrix.label }})
         env:
           CCACHE_DIR: ${{ github.workspace }}/.ccache
