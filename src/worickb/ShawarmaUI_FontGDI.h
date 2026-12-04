@@ -40,41 +40,61 @@ public:
             CreateDIBSection(dc.get(), &bmi, DIB_RGB_COLORS, &bits, nullptr, 0), objDel);
         if (!bm || !bits) return pixels;
 
-        int fontPx = static_cast<int>(std::round(16.0f * ui.dpiScale));
+        const int fontPx = -static_cast<int>(std::round(15.0f * ui.dpiScale));
         HGDIOBJ oldBm = SelectObject(dc.get(), bm.get());
         std::unique_ptr<std::remove_pointer_t<HFONT>, decltype(objDel)> font(
             CreateFontW(fontPx, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
-                        OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY,
+                        OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY,
                         DEFAULT_PITCH | FF_SWISS, L"Segoe UI"), objDel);
         HGDIOBJ oldFont = SelectObject(dc.get(), font.get());
-        SetBkColor(dc.get(), RGB(0, 0, 0));
+        SetBkMode(dc.get(), TRANSPARENT);
         SetTextColor(dc.get(), RGB(255, 255, 255));
 
-        int penX = 2, penY = 2, rowH = 0;
+        TEXTMETRICW tm{};
+        GetTextMetricsW(dc.get(), &tm);
+        const int glyphH = static_cast<int>(tm.tmHeight);
+
+        int penX = 3, penY = 3;
         for (uint32_t cp = 32; cp <= 255; ++cp) {
+            ABC abc{};
+            if (!GetCharABCWidthsW(dc.get(), cp, cp, &abc)) {
+                SIZE sz{};
+                wchar_t ch = static_cast<wchar_t>(cp);
+                GetTextExtentPoint32W(dc.get(), &ch, 1, &sz);
+                abc.abcA = 0;
+                abc.abcB = static_cast<UINT>(sz.cx);
+                abc.abcC = 0;
+            }
+
+            const int pad = 2;
+            const int boxW = static_cast<int>(abc.abcB) + pad * 2;
+            if (penX + boxW + 3 >= outW) {
+                penX = 3;
+                penY += glyphH + 4;
+            }
+
             wchar_t ch = static_cast<wchar_t>(cp);
-            SIZE sz{};
-            GetTextExtentPoint32W(dc.get(), &ch, 1, &sz);
-            if (penX + sz.cx + 2 >= outW) { penX = 2; penY += rowH + 2; rowH = 0; }
-            TextOutW(dc.get(), penX, penY, &ch, 1);
+            TextOutW(dc.get(), penX + pad - abc.abcA, penY, &ch, 1);
 
             GlyphInfo g{};
             g.u0 = static_cast<float>(penX) / outW;
             g.v0 = static_cast<float>(penY) / outH;
-            g.u1 = static_cast<float>(penX + sz.cx) / outW;
-            g.v1 = static_cast<float>(penY + sz.cy) / outH;
-            g.w = static_cast<float>(sz.cx);
-            g.h = static_cast<float>(sz.cy);
-            g.advance = g.w;
+            g.u1 = static_cast<float>(penX + boxW) / outW;
+            g.v1 = static_cast<float>(penY + glyphH) / outH;
+            g.w = static_cast<float>(boxW);
+            g.h = static_cast<float>(glyphH);
+            g.xOff = static_cast<float>(abc.abcA - pad);
+            g.advance = static_cast<float>(abc.abcA + static_cast<int>(abc.abcB) + abc.abcC);
             map.insert_or_assign(cp, g);
 
-            penX += sz.cx + 2;
-            rowH = std::max(rowH, static_cast<int>(sz.cy));
+            penX += boxW + 3;
         }
 
         const auto* src = static_cast<const uint32_t*>(bits);
         for (size_t i = 0; i < pixels.size(); ++i) {
-            pixels.at(i) = static_cast<uint8_t>(*(src + i) & 0xFF);
+            const float a = static_cast<float>(*(src + i) & 0xFF) / 255.0f;
+            const float boosted = std::pow(a, 0.85f);
+            pixels.at(i) = static_cast<uint8_t>(std::clamp(std::round(boosted * 255.0f), 0.0f, 255.0f));
         }
 
         SelectObject(dc.get(), oldFont);
