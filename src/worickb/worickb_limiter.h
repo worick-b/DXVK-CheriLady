@@ -4,12 +4,11 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
-#include <filesystem>
-#include <fstream>
 #include <string>
 #include <string_view>
 
 #include "ShawarmaUI_VK.h"
+#include "worickb_config.h"
 
 namespace WorickB {
 
@@ -30,32 +29,54 @@ public:
     void Shutdown() noexcept;
     void Tick(void* nativeWindowHandle) noexcept;
 
-    void UpdateHotkey(const ShawarmaUI::Context& ui) noexcept {
+    [[nodiscard]] static constexpr bool IsModifierKey(unsigned int vk) noexcept {
+        return vk == 0x10 || vk == 0x11 || vk == 0x12 || vk == 0x5B || vk == 0x5C;
+    }
+
+    [[nodiscard]] static std::string ResolveKeyName(unsigned int vk);
+
+    void ApplyConfig(const SuiteConfig& cfg) {
+        enabled = cfg.limiterEnabled;
+        fpsLimit = cfg.fpsLimit;
+        fpsLimitBg = cfg.fpsLimitBg;
+        hotkeyVk = cfg.hotkeyVk;
+        hotkeyName = ResolveKeyName(hotkeyVk);
+    }
+
+    void SyncToConfig(SuiteConfig& cfg) const noexcept {
+        cfg.limiterEnabled = enabled;
+        cfg.fpsLimit = fpsLimit;
+        cfg.fpsLimitBg = fpsLimitBg;
+        cfg.hotkeyVk = hotkeyVk;
+    }
+
+    bool UpdateHotkey(const ShawarmaUI::Context& ui, SuiteConfig& cfg) {
         if (ignoreNextPress) {
             if (!ui.IsKeyDown(hotkeyVk)) ignoreNextPress = false;
-            return;
+            return false;
         }
         if (hotkeyVk != 0 && !waitingForKey && ui.IsKeyPressed(hotkeyVk)) {
             enabled = !enabled;
-            SaveConfig();
+            SyncToConfig(cfg);
+            cfg.Save();
+            return true;
         }
+        return false;
     }
 
-    void DrawUI(ShawarmaUI::Context& ui, int& sharedLang) {
-        const auto& tr = GetTexts(sharedLang);
+    bool DrawUI(ShawarmaUI::Context& ui, SuiteConfig& cfg) {
+        const auto& tr = GetTexts(cfg.lang);
         bool saveNeeded = false;
 
-        if (ui.Button(sharedLang == 0 ? "Language: English" : "Idioma: Portugues", 180)) {
-            sharedLang = (sharedLang == 0) ? 1 : 0;
+        if (ui.Button(cfg.lang == 0 ? "Language: English" : "Idioma: Portugues", 180)) {
+            cfg.lang = (cfg.lang == 0) ? 1 : 0;
             saveNeeded = true;
         }
         ui.Separator();
 
         saveNeeded |= ui.ToggleSwitch(tr.enableLimiter, enabled);
-
         saveNeeded |= ui.SliderFloat(fpsLimit, 10.0f, 360.0f, -1, 24, FormatFps(fpsLimit).c_str());
         ui.Tooltip(tr.fpsLimitTip);
-
         saveNeeded |= ui.SliderFloat(fpsLimitBg, 10.0f, 360.0f, -1, 24, FormatFps(fpsLimitBg).c_str());
         ui.Tooltip(tr.fpsBgTip);
 
@@ -88,7 +109,11 @@ public:
             }
         }
 
-        if (saveNeeded) SaveConfig();
+        if (saveNeeded) {
+            SyncToConfig(cfg);
+            cfg.Save();
+        }
+        return saveNeeded;
     }
 
 private:
@@ -124,29 +149,7 @@ private:
     [[nodiscard]] static constexpr const UiText& GetTexts(int lang) noexcept {
         return kTexts.at(static_cast<size_t>(std::clamp(lang, 0, 1)));
     }
-
-    [[nodiscard]] static constexpr bool IsModifierKey(unsigned int vk) noexcept {
-        return vk == 0x10 || vk == 0x11 || vk == 0x12 || vk == 0x5B || vk == 0x5C;
-    }
-
-    [[nodiscard]] static std::string ResolveKeyName(unsigned int vk);
-
-    void SaveConfig() const {
-        std::ofstream out(std::filesystem::current_path() / "WorickBLimiter.cfg", std::ios::trunc);
-        if (out.is_open()) {
-            out << enabled << ' ' << fpsLimit << ' ' << fpsLimitBg << ' ' << hotkeyVk << '\n';
-        }
-    }
-
-    void LoadConfig() {
-        std::ifstream in(std::filesystem::current_path() / "WorickBLimiter.cfg");
-        if (in.is_open()) {
-            in >> enabled >> fpsLimit >> fpsLimitBg >> hotkeyVk;
-            fpsLimit = std::clamp(fpsLimit, 10.0f, 360.0f);
-            fpsLimitBg = std::clamp(fpsLimitBg, 10.0f, 360.0f);
-            hotkeyName = ResolveKeyName(hotkeyVk);
-        }
-    }
 };
 
 } // namespace WorickB
+

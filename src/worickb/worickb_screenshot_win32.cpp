@@ -5,7 +5,6 @@
 #include <wincodec.h>
 
 #include <chrono>
-#include <cstring>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -25,46 +24,6 @@ struct ComReleaser {
     ComReleaser(const ComReleaser&) = delete;
     ComReleaser& operator=(const ComReleaser&) = delete;
 };
-
-bool CopyBgraToClipboard(const std::vector<uint8_t>& topDownBgra, int width, int height) noexcept {
-    const size_t stride = static_cast<size_t>(width) * 4;
-    const size_t imgBytes = stride * static_cast<size_t>(height);
-
-    BITMAPINFOHEADER bih{};
-    bih.biSize = sizeof(BITMAPINFOHEADER);
-    bih.biWidth = width;
-    bih.biHeight = -height; // Top-down DIB (evita inverter linhas na CPU)
-    bih.biPlanes = 1;
-    bih.biBitCount = 32;
-    bih.biCompression = BI_RGB;
-    bih.biSizeImage = static_cast<DWORD>(imgBytes);
-
-    HGLOBAL hMem = GlobalAlloc(GMEM_MOVEABLE, sizeof(BITMAPINFOHEADER) + imgBytes);
-    if (hMem == nullptr) return false;
-
-    void* dst = GlobalLock(hMem);
-    if (dst == nullptr) {
-        GlobalFree(hMem);
-        return false;
-    }
-
-    std::memcpy(dst, &bih, sizeof(BITMAPINFOHEADER));
-    std::memcpy(static_cast<uint8_t*>(dst) + sizeof(BITMAPINFOHEADER), topDownBgra.data(), imgBytes);
-    GlobalUnlock(hMem);
-
-    if (!OpenClipboard(nullptr)) {
-        GlobalFree(hMem);
-        return false;
-    }
-    EmptyClipboard();
-    if (SetClipboardData(CF_DIB, hMem) == nullptr) {
-        CloseClipboard();
-        GlobalFree(hMem);
-        return false;
-    }
-    CloseClipboard();
-    return true;
-}
 
 bool EncodePngToFile(const std::wstring& filePath, std::vector<uint8_t>& topDownBgra, int width, int height) noexcept {
     const HRESULT hrCo = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
@@ -124,8 +83,7 @@ bool EncodePngToFile(const std::wstring& filePath, std::vector<uint8_t>& topDown
 } // namespace
 
 bool ScreenshotSaver::SavePngFrame(const uint8_t* rawPixels, int width, int height,
-                                   size_t rowPitchBytes, bool swapRedBlue,
-                                   bool copyToClipboard, bool saveToDisk) {
+                                   size_t rowPitchBytes, bool swapRedBlue) {
     if (rawPixels == nullptr || width <= 0 || height <= 0) return false;
 
     const size_t dstStride = static_cast<size_t>(width) * 4;
@@ -137,28 +95,22 @@ bool ScreenshotSaver::SavePngFrame(const uint8_t* rawPixels, int width, int heig
 
         for (int x = 0; x < width; ++x) {
             const size_t off = static_cast<size_t>(x) * 4;
-            *(dstRow + off + 0) = *(srcRow + off + (swapRedBlue ? 2 : 0)); // B
-            *(dstRow + off + 1) = *(srcRow + off + 1);                     // G
-            *(dstRow + off + 2) = *(srcRow + off + (swapRedBlue ? 0 : 2)); // R
-            *(dstRow + off + 3) = 255;                                     // A opaco
+            *(dstRow + off + 0) = *(srcRow + off + (swapRedBlue ? 2 : 0));
+            *(dstRow + off + 1) = *(srcRow + off + 1);
+            *(dstRow + off + 2) = *(srcRow + off + (swapRedBlue ? 0 : 2));
+            *(dstRow + off + 3) = 255;
         }
     }
 
-    bool ok = false;
-    if (copyToClipboard) {
-        ok |= CopyBgraToClipboard(bgra, width, height);
-    }
-    if (saveToDisk) {
-        std::error_code ec;
-        const auto dir = std::filesystem::current_path(ec) / "Screenshots";
-        std::filesystem::create_directories(dir, ec);
+    std::error_code ec;
+    const auto dir = std::filesystem::current_path(ec) / "Screenshots";
+    std::filesystem::create_directories(dir, ec);
 
-        const auto now = std::chrono::system_clock::now().time_since_epoch();
-        const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(now).count();
-        const auto filePath = dir / ("WorickB_" + std::to_string(ms) + ".png");
-        ok |= EncodePngToFile(filePath.wstring(), bgra, width, height);
-    }
-    return ok;
+    const auto now = std::chrono::system_clock::now().time_since_epoch();
+    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(now).count();
+    const auto filePath = dir / ("WorickB_" + std::to_string(ms) + ".png");
+    return EncodePngToFile(filePath.wstring(), bgra, width, height);
 }
 
 } // namespace WorickB
+

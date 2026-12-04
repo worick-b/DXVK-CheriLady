@@ -25,7 +25,6 @@ void FPSLimiter::Init() noexcept {
     if (platform->timer == nullptr) {
         platform->timer = CreateWaitableTimerW(nullptr, FALSE, nullptr);
     }
-    LoadConfig();
 }
 
 void FPSLimiter::Shutdown() noexcept {
@@ -40,12 +39,16 @@ void FPSLimiter::Shutdown() noexcept {
 }
 
 void FPSLimiter::Tick(void* nativeWindowHandle) noexcept {
+    if (!enabled) {
+        firstFrame = true;
+        return;
+    }
     if (platform == nullptr || platform->qpcFreq.QuadPart <= 0) return;
 
     LARGE_INTEGER nowQpc{};
     QueryPerformanceCounter(&nowQpc);
 
-    if (firstFrame || !enabled) {
+    if (firstFrame) {
         platform->lastFrameQpc = nowQpc;
         firstFrame = false;
         return;
@@ -95,3 +98,4 @@ std::string FPSLimiter::ResolveKeyName(unsigned int vk) {
 }
 
 } // namespace WorickB
+

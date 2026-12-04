@@ -13,26 +13,25 @@ public:
     ShawarmaUI::Context ui{};
     FPSLimiter limiter{};
     PerformanceMonitor monitor{};
+    SuiteConfig config{};
 
     bool menuOpen = false;
     bool shaderEnabled = true;
     int activeTab = 0;
-    int sharedLang = 1; // 0 = EN, 1 = PT-BR
 
     static Engine& Instance() noexcept {
         static Engine inst;
         return inst;
     }
 
-    void AttachWindow(HWND hwnd) noexcept {
-        windowBridge.Attach(hwnd);
-    }
-
-    void DetachWindow() noexcept {
-        windowBridge.Detach();
-    }
+    void AttachWindow(HWND hwnd) noexcept { windowBridge.Attach(hwnd); }
+    void DetachWindow() noexcept { windowBridge.Detach(); }
 
     void InitModules(std::string_view apiLabel = "DXVK-Sarek") {
+        config.Load();
+        ui.ApplyTheme(static_cast<ShawarmaUI::Theme>(config.theme));
+        limiter.ApplyConfig(config);
+        monitor.ApplyConfig(config);
         limiter.Init();
         monitor.Init(apiLabel);
     }
@@ -53,14 +52,14 @@ public:
 
         windowBridge.SyncCursorState(menuOpen);
 
-        limiter.UpdateHotkey(ui);
-        monitor.UpdateHotkey(ui);
+        limiter.UpdateHotkey(ui, config);
+        monitor.UpdateHotkey(ui, config);
         monitor.DrawOSD(ui);
 
         if (menuOpen) {
             UIRenderer::DrawMainMenu(
                 ui, shaderParams, limiter, monitor,
-                shaderEnabled, activeTab, sharedLang
+                shaderEnabled, activeTab, config
             );
             ui.DrawSoftwareCursor();
         }
@@ -73,3 +72,4 @@ private:
 };
 
 } // namespace WorickB
+

@@ -106,9 +106,9 @@ public:
         PerformanceMonitor& monitor,
         bool& shaderEnabled,
         int& activeTab,
-        int& sharedLang)
+        SuiteConfig& cfg)
     {
-        const bool isEn = (sharedLang == 0);
+        const bool isEn = (cfg.lang == 0);
         ui.SetCursorPos(24, 24);
         auto mainPanel = ui.Panel("WORICKB SUITE - VULKAN EDITION", {}, 420);
 
@@ -121,16 +121,39 @@ public:
         if (activeTab == 0) {
             DrawShaderTab(ui, params, shaderEnabled, isEn);
         } else if (activeTab == 1) {
-            limiter.DrawUI(ui, sharedLang);
+            limiter.DrawUI(ui, cfg);
         } else if (activeTab == 2) {
-            monitor.DrawSettingsUI(ui, sharedLang);
+            monitor.DrawSettingsUI(ui, cfg);
         } else if (activeTab == 3) {
+            static bool waitingShotKey = false;
             std::string themeBtn = isEn ? "Theme: " : "Tema: ";
             themeBtn += ui.GetCurrentThemeName();
             if (ui.Button(themeBtn, -1, 30)) {
                 ui.CycleTheme();
+                cfg.theme = static_cast<int>(ui.currentTheme);
+                cfg.Save();
             }
-            ui.Spacing();
+
+            ui.Separator();
+            ui.Text(isEn ? "Screenshot Hotkey:" : "Tecla de Screenshot:");
+            ui.SameLine();
+            if (waitingShotKey) {
+                ui.Button(isEn ? "Press key... ESC" : "Pressione tecla... ESC", 210);
+                const unsigned int pressed = ui.GetFirstKeyPressed();
+                if (pressed == 0x1B) {
+                    waitingShotKey = false;
+                } else if (pressed != 0 && !FPSLimiter::IsModifierKey(pressed)) {
+                    cfg.screenshotKeyVk = pressed;
+                    waitingShotKey = false;
+                    cfg.Save();
+                }
+            } else {
+                if (ui.Button(FPSLimiter::ResolveKeyName(cfg.screenshotKeyVk), 130)) {
+                    waitingShotKey = true;
+                }
+            }
+
+            ui.Separator();
             ui.TextColored(ui.style.textDim, isEn ? "Menu Hotkey: HOME or INSERT" : "Atalho Menu: HOME ou INSERT");
             ui.TextColored(ui.style.textDim, isEn ? "Limiter Hotkey: DELETE | Monitor: F9" : "Atalho Limitador: DELETE | Monitor: F9");
         }
@@ -138,3 +161,4 @@ public:
 };
 
 } // namespace WorickB
+

@@ -6,13 +6,12 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
-#include <filesystem>
-#include <fstream>
 #include <string>
 #include <string_view>
 #include <thread>
 
 #include "ShawarmaUI_VK.h"
+#include "worickb_config.h"
 #include "worickb_sensors.h"
 
 namespace WorickB {
@@ -37,7 +36,6 @@ public:
         initialized = true;
         apiName = std::string(apiLabel);
         lastFrameTime = std::chrono::steady_clock::now();
-        LoadConfig();
 
         running.store(true, std::memory_order_release);
         workerThread = std::thread([this]() { SensorWorkerLoop(); });
@@ -50,15 +48,34 @@ public:
         initialized = false;
     }
 
-    void UpdateHotkey(const ShawarmaUI::Context& ui) noexcept {
+    void ApplyConfig(const SuiteConfig& cfg) noexcept {
+        showOsd = cfg.showOsd;
+        compactMode = cfg.compactMode;
+        bgAlpha = cfg.bgAlpha;
+        posX = cfg.posX;
+        posY = cfg.posY;
+    }
+
+    void SyncToConfig(SuiteConfig& cfg) const noexcept {
+        cfg.showOsd = showOsd;
+        cfg.compactMode = compactMode;
+        cfg.bgAlpha = bgAlpha;
+        cfg.posX = posX;
+        cfg.posY = posY;
+    }
+
+    bool UpdateHotkey(const ShawarmaUI::Context& ui, SuiteConfig& cfg) {
         if (ui.IsKeyPressed(0x78)) { // 0x78 = VK_F9
             showOsd = !showOsd;
             if (showOsd) {
                 frameCounter = 0;
                 lastFrameTime = std::chrono::steady_clock::now();
             }
-            SaveConfig();
+            SyncToConfig(cfg);
+            cfg.Save();
+            return true;
         }
+        return false;
     }
 
     void OnFramePresented() noexcept {
@@ -107,12 +124,12 @@ public:
         ui.style.border.a = savedBorderA;
     }
 
-    void DrawSettingsUI(ShawarmaUI::Context& ui, int& sharedLang) {
-        const auto& tr = GetTexts(sharedLang);
+    bool DrawSettingsUI(ShawarmaUI::Context& ui, SuiteConfig& cfg) {
+        const auto& tr = GetTexts(cfg.lang);
         bool saveNeeded = false;
 
         if (ui.Button(tr.langLabel, 180)) {
-            sharedLang = (sharedLang == 0) ? 1 : 0;
+            cfg.lang = (cfg.lang == 0) ? 1 : 0;
             saveNeeded = true;
         }
 
@@ -146,7 +163,11 @@ public:
         ui.SameLine();
         if (ui.Button(tr.botRight, 85)) { posX = rightX; posY = bottomY; saveNeeded = true; }
 
-        if (saveNeeded) SaveConfig();
+        if (saveNeeded) {
+            SyncToConfig(cfg);
+            cfg.Save();
+        }
+        return saveNeeded;
     }
 
 private:
@@ -247,40 +268,21 @@ private:
 
         if (compactMode) {
             std::string l1 = apiName + "  " + std::to_string(fps) + " FPS (" + FormatFloat1(measuredMs) + " ms)";
-           ui.TextColored(ui.style.accent, l1);
-
+            ui.TextColored(ui.style.accent, l1);
             std::string l2 = "CPU: " + std::to_string(cpu) + "%  |  GPU: " + std::to_string(gpu) + "%";
             ui.TextColored(ShawarmaUI::Color(255, 175, 65, 255), l2);
         } else {
             std::string l1 = "GPU:   " + std::to_string(gpu) + " %  (" + std::to_string(vram) + " MB)";
             ui.TextColored(ShawarmaUI::Color(90, 230, 110, 255), l1);
-
             std::string l2 = "CPU:   " + std::to_string(cpu) + " %";
             ui.TextColored(ShawarmaUI::Color(85, 195, 255, 255), l2);
-
             std::string l3 = "RAM:   " + std::to_string(ramSys) + " MB  (" + std::to_string(ramProc) + " MB)";
             ui.TextColored(ShawarmaUI::Color(255, 175, 65, 255), l3);
-
             std::string l4 = apiName + ":  " + std::to_string(fps) + " FPS  (" + FormatFloat1(measuredMs) + " ms)";
             ui.TextColored(ShawarmaUI::Color(246, 243, 244, 255), l4);
-        }
-    }
-
-    void SaveConfig() const {
-        std::ofstream out(std::filesystem::current_path() / "WorickBSuite.cfg", std::ios::trunc);
-        if (out.is_open()) {
-            out << showOsd << ' ' << compactMode << ' ' << bgAlpha << ' ' << posX << ' ' << posY << '\n';
-        }
-    }
-
-    void LoadConfig() {
-        std::ifstream in(std::filesystem::current_path() / "WorickBSuite.cfg");
-        if (in.is_open()) {
-            in >> showOsd >> compactMode >> bgAlpha >> posX >> posY;
-            bgAlpha = std::clamp(bgAlpha, 0.0f, 0.9f);
-            posY = std::max(0.0f, posY);
         }
     }
 };
 
 } // namespace WorickB
+
