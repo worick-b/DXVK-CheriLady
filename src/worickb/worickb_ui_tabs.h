@@ -148,8 +148,13 @@ public:
                     cfg.Save();
                 }
             } else {
-                if (ui.Button(FPSLimiter::ResolveKeyName(cfg.screenshotKeyVk), 130)) {
+                if (ui.Button(FPSLimiter::ResolveKeyName(cfg.screenshotKeyVk), 120)) {
                     waitingShotKey = true;
+                }
+                ui.SameLine();
+                if (ui.Button(isEn ? "Reset Key" : "Resetar Tecla", 110)) {
+                    cfg.screenshotKeyVk = 0x2C; // Print Screen
+                    cfg.Save();
                 }
             }
 
