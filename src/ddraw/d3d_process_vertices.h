@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cmath>
+
 #include "ddraw_include.h"
 #include "ddraw_options.h"
 #include "ddraw_caps.h"
