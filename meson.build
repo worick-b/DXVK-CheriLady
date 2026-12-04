@@ -116,6 +116,10 @@ if platform == 'windows'
       compiler_args += [
         '-gdwarf-4',
       ]
+    else
+      link_args += [
+        '-Wl,-s',
+      ]
     endif
 
     if cpu_family == 'x86'
