@@ -44,4 +44,4 @@ Designed to extract maximum performance and visual quality on classic graphics c
 
 ## Credits and License
 
-This project is a modified version based on **[DXVK-Sarek](https://github.com/pythonlover02/DXVK-Sarek)** (by *pythonlover02*) and **[DXVK](https://github.com/doitsujin/dxvk)** (by *Philip Rebohle*), distributed under the terms of the **zlib license** (see the [`LICENSE`](LICENSE) file).
+This project is a modified version based on **[DXVK-Sarek](https://github.com/pythonlover02/DXVK-Sarek)** (by *pythonlover02*) and **[DXVK](https://github.com/doitsujin/dxvk)** (by *Philip Rebohle*), distributed under the terms of the **zlib license**.
