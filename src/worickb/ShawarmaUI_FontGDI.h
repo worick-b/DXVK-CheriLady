@@ -40,7 +40,7 @@ public:
             CreateDIBSection(dc.get(), &bmi, DIB_RGB_COLORS, &bits, nullptr, 0), objDel);
         if (!bm || !bits) return pixels;
 
-        const int fontPx = -static_cast<int>(std::round(15.0f * ui.dpiScale));
+        const int fontPx = -static_cast<int>(std::round(13.5f * ui.dpiScale));
         HGDIOBJ oldBm = SelectObject(dc.get(), bm.get());
         std::unique_ptr<std::remove_pointer_t<HFONT>, decltype(objDel)> font(
             CreateFontW(fontPx, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
