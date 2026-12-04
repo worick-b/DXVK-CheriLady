@@ -58,7 +58,7 @@ jobs:
           meson setup build-x86 --cross-file build-win32.txt --buildtype=release --strip -Denable_ddraw=true -Dcpu_arch=${{ matrix.simd }}
           ninja -C build-x86
 
-      - name: Package & Strip DLLs
+      - name: Package DLLs
         run: |
           mkdir -p release/${{ matrix.pkg_name }}/x64
           mkdir -p release/${{ matrix.pkg_name }}/x86
@@ -76,14 +76,6 @@ jobs:
           cp build-x86/src/d3d10/d3d10core.dll release/${{ matrix.pkg_name }}/x86/ || true
           cp build-x86/src/d3d11/d3d11.dll release/${{ matrix.pkg_name }}/x86/ || true
           cp build-x86/src/dxgi/dxgi.dll release/${{ matrix.pkg_name }}/x86/ || true
-
-          # Remove 100% da tabela COFF/debug e reduz tamanho preservando .reloc
-          for dll in release/${{ matrix.pkg_name }}/x64/*.dll; do
-            x86_64-w64-mingw32-objcopy --strip-all --keep-section=.reloc "$dll" || true
-          done
-          for dll in release/${{ matrix.pkg_name }}/x86/*.dll; do
-            i686-w64-mingw32-objcopy --strip-all --keep-section=.reloc "$dll" || true
-          done
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
