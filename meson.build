@@ -9,9 +9,10 @@ cc = meson.get_compiler('c')
 dxvk_is_msvc = cpp.get_argument_syntax() == 'msvc'
 
 compiler_args = [
-  '-msse',
-  '-msse2',
+  '-mpopcnt',
   '-mfpmath=sse',
+  '-fno-math-errno',
+  '-fno-trapping-math',
   '-Wimplicit-fallthrough',
   # gcc
   '-Wno-missing-field-initializers',
@@ -25,6 +26,18 @@ compiler_args = [
   '-Wno-unused-const-variable',
   '-Wno-missing-braces',
 ]
+
+if cpu_family == 'x86_64'
+  compiler_args += [
+    '-mavx',
+  ]
+elif cpu_family == 'x86'
+  compiler_args += [
+    '-msse4.2',
+    '-mincoming-stack-boundary=2',
+    '-mstackrealign',
+  ]
+endif
 
 link_args = []
 
@@ -53,6 +66,12 @@ if platform == 'windows'
   ]
 
   if not dxvk_is_msvc
+    compiler_args += [
+      '-pipe',
+      '-ffunction-sections',
+      '-fdata-sections',
+    ]
+
     link_args += [
       '-static',
       '-static-libgcc',
@@ -60,12 +79,17 @@ if platform == 'windows'
       # We need to set the section alignment for debug symbols to
       # work properly as well as avoiding a memcpy from the Wine loader.
       '-Wl,--file-alignment=4096',
+      '-Wl,--gc-sections',
     ]
 
     # Wine's built-in back traces only work with dwarf4 symbols
     if get_option('debug')
       compiler_args += [
         '-gdwarf-4',
+      ]
+    else
+      link_args += [
+        '-Wl,-s',
       ]
     endif
 
@@ -74,10 +98,6 @@ if platform == 'windows'
       link_args += [
         '-Wl,--enable-stdcall-fixup',
         '-Wl,--kill-at',
-      ]
-      # Fix stack alignment issues with mingw on 32-bit
-      compiler_args += [
-        '-mpreferred-stack-boundary=2'
       ]
     endif
   else
@@ -92,9 +112,9 @@ if platform == 'windows'
     ]
   endif
 
-  lib_d3d9          = cpp.find_library('d3d9')
-  lib_d3d11         = cpp.find_library('d3d11')
-  lib_dxgi          = cpp.find_library('dxgi')
+  lib_d3d9    = cpp.find_library('d3d9')
+  lib_d3d11   = cpp.find_library('d3d11')
+  lib_dxgi    = cpp.find_library('dxgi')
   lib_pdh           = cpp.find_library('pdh')
   lib_winmm         = cpp.find_library('winmm')
   lib_gdi32         = cpp.find_library('gdi32')
