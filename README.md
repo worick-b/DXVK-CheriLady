@@ -1,9 +1,8 @@
-# WorickB DXVK_Cheri-Lady for Windows
-~Cheri Cheri Lady
+`~Cheri Cheri Lady`
 
-A custom, ultra-lightweight edition of **DXVK-Sarek** (Vulkan 1.1/1.2) featuring native graphical post-processing, a custom **ShawarmaUI_VK** interface, a high-precision FPS limiter, an OSD performance monitor, and automatic conversion to **Borderless Fullscreen**.
+**Worick B. — DXVK_Cheri-Lady for Windows** - A custom, ultra-lightweight edition of **DXVK-Sarek** (Vulkan 1.1/1.2) featuring native graphical post-processing, a custom **ShawarmaUI_VK** interface, a high-precision FPS limiter, an OSD performance monitor, and automatic conversion to **Borderless Fullscreen**.
 
-Designed to extract maximum performance and visual quality on classic graphics cards (such as the **AMD Radeon RX 560D / Polaris** series) and quad-core processors, without relying on external injectors like ReShade or RivaTuner.
+Designed to extract maximum performance and visual quality on classic graphics cards without relying on external injectors like ReShade or RivaTuner.
 
 ---
 
@@ -33,7 +32,7 @@ Designed to extract maximum performance and visual quality on classic graphics c
 
 ## How to Install in a Game
 
-1. Download the **`WorickB-DXVK_Cheri-Lady`** package from the **Releases** section.
+1. Download the version from the **Releases** section.
 2. Determine whether the game executable is **64-bit (`x64`)** or **32-bit (`x86`)**.
 3. Copy the corresponding DLL files into the **same folder as the game's `.exe` file**:
 * **DirectX 9 games:** `d3d9.dll`
