@@ -1,6 +1,6 @@
 # `~Cheri Cheri Lady`
 
-**Worick B. — DXVK_Cheri-Lady for Windows & Winlator** is a custom, ultra-lightweight edition of **DXVK-Sarek** (Vulkan 1.1/1.2) featuring native graphical post-processing, a built-in **ShawarmaUI_VK** overlay, a high-precision FPS limiter, an asynchronous OSD performance monitor, and automatic **Borderless Fullscreen** conversion.
+**Worick B. — DXVK_Cheri-Lady for Windows & Winlator** is a custom, ultra-lightweight edition of **[DXVK-Sarek](https://github.com/pythonlover02/DXVK-Sarek)** (Vulkan 1.1/1.2) featuring native graphical post-processing, a built-in **ShawarmaUI_VK** overlay, a high-precision FPS limiter, an asynchronous OSD performance monitor, native PNG screenshots, and automatic **Borderless Fullscreen** conversion.
 
 Designed to extract maximum performance and visual clarity on older/classic GPUs and translation layers without relying on external injectors such as ReShade or RivaTuner.
 
@@ -14,9 +14,10 @@ Designed to extract maximum performance and visual clarity on older/classic GPUs
   * **Luminance-Based Contrast Curve:** Enhances image depth without crushing shadow details.
   * **FXAA with Text Protection + Contrast Adaptive Sharpening (CAS):** Smooths 3D aliasing without blurring HUD elements or fonts.
   * **Cel-Shading & Debanding:** Adds subtle outlines and eliminates color banding artifacts.
-* **ShawarmaUI_VK:** A lightweight graphical interface written entirely in C++17 using native Vulkan rendering (SDF shapes and native font atlases), consuming minimal VRAM (~15 MB) with custom themes and multi-language support (**PT-BR / EN**).
+* **ShawarmaUI_VK:** A lightweight graphical interface written entirely in C++17 using native Vulkan rendering (SDF shapes and native font atlases), consuming minimal VRAM (~15 MB) with custom themes (**Crimson Gold**, **Cyber Purple**, **Velvet Rose**, **Light Clean**) and multi-language support (**PT-BR / EN**).
 * **Integrated FPS Limiter:** Ultra-low-latency frame pacing powered by QPC + Waitable Timers, including a separate FPS cap when the game window is in the background.
 * **Asynchronous OSD Monitor:** Tracks FPS, frametime, CPU, GPU, RAM, and VRAM usage on a dedicated background thread with zero rendering overhead.
+* **Native PNG Screenshot:** Captures clean frames directly from the Vulkan swapchain (including post-processing effects) and saves them to the `Screenshots/` folder with a customizable hotkey.
 * **Automatic Borderless Fullscreen:** Intercepts Win32 exclusive fullscreen mode switches, preventing *"Not Responding"* freezes and enabling instant `Alt+Tab` in classic titles.
 
 ---
@@ -38,8 +39,9 @@ Choose the package from the **[Releases](../../releases)** page that matches you
 | Key | Action |
 | :--- | :--- |
 | **`HOME`** or **`INSERT`** | Open / Close the **ShawarmaUI_VK** menu |
-| **`DELETE`** | Toggle the **FPS Limiter** On / Off |
+| **`DELETE`** | Toggle the **FPS Limiter** On / Off *(customizable)* |
 | **`F9`** | Show / Hide the on-screen **OSD Monitor** |
+| **`PRINT SCREEN`** | Capture a **PNG Screenshot** to `Screenshots/` *(customizable)* |
 
 ---
 
@@ -52,7 +54,7 @@ Choose the package from the **[Releases](../../releases)** page that matches you
    * **DirectX 8 games (`x86` only):** `d3d8.dll` **+** `d3d9.dll`
    * **DirectX 9 games:** `d3d9.dll`
    * **DirectX 10 / 11 games:** `d3d11.dll` **+** `dxgi.dll` *(and `d3d10core.dll` if needed)*
-4. Launch the game normally. Configuration files (`WorickBLimiter.cfg` and `WorickBSuite.cfg`) will be generated automatically inside the game directory.
+4. Launch the game normally. A single unified configuration file (**`WorickBSuite.ini`**) will be generated automatically inside the game directory.
 
 ---
 
