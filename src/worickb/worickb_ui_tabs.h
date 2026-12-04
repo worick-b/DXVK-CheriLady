@@ -129,7 +129,7 @@ public:
     {
         const bool isEn = (cfg.lang == 0);
         ui.SetCursorPos(24, 24);
-        auto mainPanel = ui.Panel("SHAWARMAUI - VULKAN EDITION", {}, 420);
+        auto mainPanel = ui.Panel("SHAWARMAUI - VULKAN EDITION", ui.style.accent, 420);
 
         std::vector<std::string> tabs = isEn
             ? std::vector<std::string>{ "Shader", "Limiter", "Monitor", "Visual" }
