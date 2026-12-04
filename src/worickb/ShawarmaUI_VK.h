@@ -115,7 +115,7 @@ struct Style {
     Color frameBg       = Color(56, 8, 10, 195);
     Color frameHover    = Color(84, 12, 16, 228);
     Color checkMark     = Color(246, 208, 120, 255);
-    Color sliderGrab    = Color(214, 172, 86, 255);
+    Color sliderGrab    = Color(218, 28, 36, 255);
     Color button        = Color(168, 10, 14, 240);
     Color buttonGradEnd = Color(82, 4, 6, 250);
     Color buttonHover   = Color(196, 16, 20, 255);
@@ -443,7 +443,8 @@ public:
         float switchT = Animate(id * 2 + 1, value ? 1.0f : 0.0f, 18.0f);
         Color trackCol = Color::Lerp(Color::Lerp(style.frameBg, style.frameHover, hoverT),
                                      Color::Lerp(style.toggleActive, style.toggleHover, hoverT), switchT);
-        Color knobCol = Color::Lerp(style.textDim, style.text, switchT);
+        Color knobOnCol = (currentTheme == Theme::LightClean) ? Color(255, 255, 255, 255) : style.text;
+        Color knobCol = Color::Lerp(style.textDim, knobOnCol, switchT);
         Color txtCol = style.text;
 
         QueueOrDraw([this, x, y, h, swW, swH, switchT, trackCol, knobCol, txtCol, disp = std::move(disp)]() {
@@ -545,9 +546,12 @@ public:
         float hoverT = Animate(id * 2, (hovered || dragging) ? 1.0f : 0.0f, 16.0f);
         Color trackCol = Color::Lerp(style.frameBg, style.frameHover, hoverT);
         Color fillCol = style.sliderGrab, knobCol = Color::Lerp(fillCol, style.text, 0.55f);
+        Color overlayCol = (currentTheme == Theme::LightClean && norm > 0.45f)
+                         ? Color(248, 250, 253, 255)
+                         : style.text;
         std::string overlayCopy(overlayUtf8);
 
-        QueueOrDraw([this, x, y, w, h, norm, trackCol, fillCol, knobCol, overlayCopy = std::move(overlayCopy)]() {
+        QueueOrDraw([this, x, y, w, h, norm, trackCol, fillCol, knobCol, overlayCol, overlayCopy = std::move(overlayCopy)]() {
             int trackH = std::max(S(14), h), trackY = y + (h - trackH) / 2, radius = trackH / 2;
             EmitRect(x, trackY, w, trackH, radius, trackCol, trackCol, style.border);
             int pad = S(3), grabSz = std::max(S(8), trackH - pad * 2);
@@ -557,7 +561,7 @@ public:
             EmitRect(grabX, trackY + (trackH - grabSz) / 2, grabSz, grabSz, grabSz / 2, knobCol, knobCol, fillCol);
             if (!overlayCopy.empty()) {
                 int tx = x + std::max(0, (w - CalcTextWidth(overlayCopy)) / 2);
-                EmitText(tx, y + (h - S(16)) / 2, overlayCopy, style.text);
+                EmitText(tx, y + (h - S(16)) / 2, overlayCopy, overlayCol);
             }
         });
 
