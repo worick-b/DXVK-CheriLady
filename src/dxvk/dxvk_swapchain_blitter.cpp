@@ -97,9 +97,7 @@ namespace dxvk {
         static_cast<int>(m_wbShotWidth),
         static_cast<int>(m_wbShotHeight),
         stride,
-        m_wbShotSwapRb,
-        false, // copyToClipboard = false (nao sobrescreve seu Ctrl+V)
-        true   // saveToDisk = true (salva apenas o .png em Screenshots/)
+        m_wbShotSwapRb
       );
       m_wbShotPending = false;
     }
@@ -242,7 +240,7 @@ namespace dxvk {
 
     auto& engine = WorickB::Engine::Instance();
     engine.BuildUIFrame(static_cast<int>(dstRect.extent.width), static_cast<int>(dstRect.extent.height));
-    outTakeShot = engine.ui.IsKeyPressed(0x2C);
+    outTakeShot = (engine.config.screenshotKeyVk != 0) && engine.ui.IsKeyPressed(engine.config.screenshotKeyVk);
     const auto& instances = engine.ui.EndHUDFrame();
     if (instances.empty()) return;
 
