@@ -20,7 +20,7 @@ BEGIN
       VALUE "InternalName",     "D3D8.dll"
       VALUE "LegalCopyright",   "zlib/libpng license"
       VALUE "OriginalFilename", "D3D8.dll"
-      VALUE "ProductName",      "DXVK"
+      VALUE "ProductName",      "DXVK_Cheri-Lady"
       VALUE "ProductVersion",   "10.0.17763.1"
     END
   END
