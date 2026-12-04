@@ -8,9 +8,9 @@ cpp = meson.get_compiler('cpp')
 cc = meson.get_compiler('c')
 dxvk_is_msvc = cpp.get_argument_syntax() == 'msvc'
 
+simd_arch = get_option('cpu_arch')
+
 compiler_args = [
-  '-msse',
-  '-msse2',
   '-mfpmath=sse',
   '-Wimplicit-fallthrough',
   # gcc
@@ -25,6 +25,44 @@ compiler_args = [
   '-Wno-unused-const-variable',
   '-Wno-missing-braces',
 ]
+
+if simd_arch == 'avx'
+  # 3º: x64 avx + x86 sse4.2 (ambos com -mpopcnt)
+  compiler_args += [
+    '-mpopcnt',
+    '-fno-math-errno',
+    '-fno-trapping-math',
+  ]
+  if cpu_family == 'x86_64'
+    compiler_args += [ '-mavx' ]
+  elif cpu_family == 'x86'
+    compiler_args += [
+      '-msse4.2',
+      '-mincoming-stack-boundary=2',
+      '-mstackrealign',
+    ]
+  endif
+elif simd_arch == 'sse4.2'
+  # 2º: x64 + x86 sse4.2 (ambos com -mpopcnt)
+  compiler_args += [
+    '-mpopcnt',
+    '-fno-math-errno',
+    '-fno-trapping-math',
+    '-msse4.2',
+  ]
+  if cpu_family == 'x86'
+    compiler_args += [
+      '-mincoming-stack-boundary=2',
+      '-mstackrealign',
+    ]
+  endif
+else
+  # 1º: x64 + x86 sse2 (sem -mpopcnt - padrão original / Winlator)
+  compiler_args += [
+    '-msse',
+    '-msse2',
+  ]
+endif
 
 link_args = []
 
@@ -62,6 +100,17 @@ if platform == 'windows'
       '-Wl,--file-alignment=4096',
     ]
 
+    if simd_arch != 'sse2'
+      compiler_args += [
+        '-pipe',
+        '-ffunction-sections',
+        '-fdata-sections',
+      ]
+      link_args += [
+        '-Wl,--gc-sections',
+      ]
+    endif
+
     # Wine's built-in back traces only work with dwarf4 symbols
     if get_option('debug')
       compiler_args += [
@@ -75,10 +124,12 @@ if platform == 'windows'
         '-Wl,--enable-stdcall-fixup',
         '-Wl,--kill-at',
       ]
-      # Fix stack alignment issues with mingw on 32-bit
-      compiler_args += [
-        '-mpreferred-stack-boundary=2'
-      ]
+      if simd_arch == 'sse2'
+        # Fix stack alignment issues with mingw on 32-bit (Winlator/original)
+        compiler_args += [
+          '-mpreferred-stack-boundary=2'
+        ]
+      endif
     endif
   else
     # setup file alignment + enable PDB output for MSVC builds
