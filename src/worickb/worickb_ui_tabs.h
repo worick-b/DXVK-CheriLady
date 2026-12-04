@@ -153,6 +153,15 @@ public:
                 }
             }
 
+            ui.Spacing();
+            if (ui.Button(isEn ? "Restore Visual Defaults" : "Restaurar Padroes Visuais", -1, 28)) {
+                waitingShotKey = false;
+                cfg.theme = 0;
+                cfg.screenshotKeyVk = 0x2C; // Print Screen
+                ui.ApplyTheme(ShawarmaUI::Theme::CrimsonGold);
+                cfg.Save();
+            }
+
             ui.Separator();
             ui.TextColored(ui.style.textDim, isEn ? "Menu Hotkey: HOME or INSERT" : "Atalho Menu: HOME ou INSERT");
             ui.TextColored(ui.style.textDim, isEn ? "Limiter Hotkey: DELETE | Monitor: F9" : "Atalho Limitador: DELETE | Monitor: F9");
