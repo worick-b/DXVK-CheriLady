@@ -48,7 +48,8 @@ struct SuiteConfig {
             << "BgAlpha="          << bgAlpha << '\n'
             << "PosX="             << posX << '\n'
             << "PosY="             << posY << '\n'
-            << "ScreenshotKeyVk="  << screenshotKeyVk << '\n'
+            << "ScreenshotKeyVk="  << screenshotKeyVk << "\n\n"
+            << "# Post-Processing Shaders\n"
             << "ShaderEnabled="    << (shaderEnabled ? 1 : 0) << '\n'
             << "DefogStrength="    << shader.defogStrength << '\n'
             << "ColorVibrancy="    << shader.colorVibrancy << '\n'
