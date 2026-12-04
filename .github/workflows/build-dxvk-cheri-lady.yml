@@ -28,6 +28,8 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install Dependencies
         env:
@@ -54,7 +56,7 @@ jobs:
         env:
           CCACHE_DIR: ${{ github.workspace }}/.ccache
         run: |
-          meson setup build-x86 --cross-file build-win32.txt --buildtype=release --strip -Denable_ddraw=false -Dcpu_arch=${{ matrix.simd }}
+          meson setup build-x86 --cross-file build-win32.txt --buildtype=release --strip -Denable_ddraw=true -Dcpu_arch=${{ matrix.simd }}
           ninja -C build-x86
 
       - name: Package DLLs
@@ -67,6 +69,8 @@ jobs:
           cp build-x64/src/d3d11/d3d11.dll release/${{ matrix.pkg_name }}/x64/ || true
           cp build-x64/src/dxgi/dxgi.dll release/${{ matrix.pkg_name }}/x64/ || true
 
+          cp build-x86/src/ddraw/ddraw.dll release/${{ matrix.pkg_name }}/x86/ || true
+          cp build-x86/src/d3d8/d3d8.dll release/${{ matrix.pkg_name }}/x86/ || true
           cp build-x86/src/d3d9/d3d9.dll release/${{ matrix.pkg_name }}/x86/ || true
           cp build-x86/src/d3d10/d3d10core.dll release/${{ matrix.pkg_name }}/x86/ || true
           cp build-x86/src/d3d11/d3d11.dll release/${{ matrix.pkg_name }}/x86/ || true
@@ -83,6 +87,25 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate Next Tag
+        id: tag
+        run: |
+          git fetch --tags
+          LATEST_TAG=$(git tag --sort=-v:refname | head -n 1)
+          if [ -z "$LATEST_TAG" ]; then
+            NEXT_TAG="v1.0.0"
+          else
+            BASE=$(echo "$LATEST_TAG" | sed -E 's/([0-9]+)$//')
+            NUM=$(echo "$LATEST_TAG" | grep -oE '[0-9]+$')
+            NEXT_TAG="${BASE}$((NUM + 1))"
+          fi
+          echo "name=$NEXT_TAG" >> $GITHUB_OUTPUT
+
       - name: Download Artifacts
         uses: actions/download-artifact@v4
         with:
@@ -91,16 +114,15 @@ jobs:
       - name: Zip DLLs
         run: |
           cd artifacts
-          zip -r DXVK-Cheri_Lady-Winlator-SSE2.zip DXVK-Cheri_Lady-Winlator-SSE2/
-          zip -r DXVK-Cheri_Lady-SSE4.2.zip DXVK-Cheri_Lady-SSE4.2/
-          zip -r DXVK-Cheri_Lady-AVX.zip DXVK-Cheri_Lady-AVX/
+          TAG="${{ steps.tag.outputs.name }}"
+          zip -r "DXVK-Cheri_Lady-${TAG}-Winlator-SSE2.zip" DXVK-Cheri_Lady-Winlator-SSE2/
+          zip -r "DXVK-Cheri_Lady-${TAG}-SSE4.2.zip" DXVK-Cheri_Lady-SSE4.2/
+          zip -r "DXVK-Cheri_Lady-${TAG}-AVX.zip" DXVK-Cheri_Lady-AVX/
 
       - name: Publish Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ github.run_number }}
-          name: DXVK-Cheri_Lady Build #${{ github.run_number }}
-          files: |
-            artifacts/DXVK-Cheri_Lady-Winlator-SSE2.zip
-            artifacts/DXVK-Cheri_Lady-SSE4.2.zip
-            artifacts/DXVK-Cheri_Lady-AVX.zip
+          tag_name: ${{ steps.tag.outputs.name }}
+          name: DXVK-Cheri_Lady ${{ steps.tag.outputs.name }}
+          generate_release_notes: true
+          files: artifacts/*.zip
