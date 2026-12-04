@@ -1,4 +1,4 @@
-name: Build DXVK-Cheri_Lady (x64 & x86)
+name: Build DXVK-Cheri_Lady (3 Variants)
 
 on:
   workflow_dispatch:
@@ -8,19 +8,22 @@ permissions:
 
 jobs:
   build:
-    name: Build ${{ matrix.arch }}
+    name: Build ${{ matrix.label }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          - arch: x64
-            cross: build-win64.txt
-            pkg: g++-mingw-w64-x86-64-win32
-          - arch: x86
-            cross: build-win32.txt
-            pkg: g++-mingw-w64-i686-win32
+          - simd: sse2
+            label: Winlator-SSE2
+            pkg_name: DXVK-Cheri_Lady-Winlator-SSE2
+          - simd: sse4.2
+            label: SSE4.2
+            pkg_name: DXVK-Cheri_Lady-SSE4.2
+          - simd: avx
+            label: AVX
+            pkg_name: DXVK-Cheri_Lady-AVX
 
     steps:
       - name: Checkout Repository
@@ -33,33 +36,47 @@ jobs:
           sudo sed -i 's|http://ubuntu.com|http://kernel.org|g' /etc/apt/sources.list /etc/apt/sources.list.d/*.list 2>/dev/null || true
           sudo apt-get -o Acquire::http::Timeout="15" -o Acquire::Retries="5" update
           sudo apt-get -o Acquire::http::Timeout="15" -o Acquire::Retries="5" install -y --no-install-recommends \
-            meson ninja-build glslang-tools ccache ${{ matrix.pkg }}
+            meson ninja-build glslang-tools ccache g++-mingw-w64-x86-64-win32 g++-mingw-w64-i686-win32
 
       - name: Setup ccache
         uses: hendrikmuhs/ccache-action@v1.2
         with:
-          key: ${{ matrix.arch }}
+          key: ${{ matrix.simd }}
 
-      - name: Setup & Compile (${{ matrix.arch }})
+      - name: Compile x64 (${{ matrix.label }})
         env:
           CCACHE_DIR: ${{ github.workspace }}/.ccache
         run: |
-          meson setup build --cross-file ${{ matrix.cross }} --buildtype=release --strip -Denable_ddraw=false
-          ninja -C build
+          meson setup build-x64 --cross-file build-win64.txt --buildtype=release --strip -Denable_ddraw=false -Dcpu_arch=${{ matrix.simd }}
+          ninja -C build-x64
+
+      - name: Compile x86 (${{ matrix.label }})
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+        run: |
+          meson setup build-x86 --cross-file build-win32.txt --buildtype=release --strip -Denable_ddraw=false -Dcpu_arch=${{ matrix.simd }}
+          ninja -C build-x86
 
       - name: Package DLLs
         run: |
-          mkdir -p release/${{ matrix.arch }}
-          cp build/src/d3d9/d3d9.dll release/${{ matrix.arch }}/ || true
-          cp build/src/d3d10/d3d10core.dll release/${{ matrix.arch }}/ || true
-          cp build/src/d3d11/d3d11.dll release/${{ matrix.arch }}/ || true
-          cp build/src/dxgi/dxgi.dll release/${{ matrix.arch }}/ || true
+          mkdir -p release/${{ matrix.pkg_name }}/x64
+          mkdir -p release/${{ matrix.pkg_name }}/x86
+
+          cp build-x64/src/d3d9/d3d9.dll release/${{ matrix.pkg_name }}/x64/ || true
+          cp build-x64/src/d3d10/d3d10core.dll release/${{ matrix.pkg_name }}/x64/ || true
+          cp build-x64/src/d3d11/d3d11.dll release/${{ matrix.pkg_name }}/x64/ || true
+          cp build-x64/src/dxgi/dxgi.dll release/${{ matrix.pkg_name }}/x64/ || true
+
+          cp build-x86/src/d3d9/d3d9.dll release/${{ matrix.pkg_name }}/x86/ || true
+          cp build-x86/src/d3d10/d3d10core.dll release/${{ matrix.pkg_name }}/x86/ || true
+          cp build-x86/src/d3d11/d3d11.dll release/${{ matrix.pkg_name }}/x86/ || true
+          cp build-x86/src/dxgi/dxgi.dll release/${{ matrix.pkg_name }}/x86/ || true
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DXVK-Cheri_Lady-${{ matrix.arch }}
-          path: release/${{ matrix.arch }}/
+          name: ${{ matrix.pkg_name }}
+          path: release/${{ matrix.pkg_name }}/
 
   release:
     name: Create GitHub Release
@@ -74,8 +91,9 @@ jobs:
       - name: Zip DLLs
         run: |
           cd artifacts
-          zip -r DXVK-Cheri_Lady-x64.zip DXVK-Cheri_Lady-x64/
-          zip -r DXVK-Cheri_Lady-x86.zip DXVK-Cheri_Lady-x86/
+          zip -r DXVK-Cheri_Lady-Winlator-SSE2.zip DXVK-Cheri_Lady-Winlator-SSE2/
+          zip -r DXVK-Cheri_Lady-SSE4.2.zip DXVK-Cheri_Lady-SSE4.2/
+          zip -r DXVK-Cheri_Lady-AVX.zip DXVK-Cheri_Lady-AVX/
 
       - name: Publish Release
         uses: softprops/action-gh-release@v2
@@ -83,5 +101,6 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: DXVK-Cheri_Lady Build #${{ github.run_number }}
           files: |
-            artifacts/DXVK-Cheri_Lady-x64.zip
-            artifacts/DXVK-Cheri_Lady-x86.zip
+            artifacts/DXVK-Cheri_Lady-Winlator-SSE2.zip
+            artifacts/DXVK-Cheri_Lady-SSE4.2.zip
+            artifacts/DXVK-Cheri_Lady-AVX.zip
