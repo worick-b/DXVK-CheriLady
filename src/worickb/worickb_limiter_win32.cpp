@@ -88,6 +88,7 @@ void FPSLimiter::Tick(void* nativeWindowHandle) noexcept {
 }
 
 std::string FPSLimiter::ResolveKeyName(unsigned int vk) {
+    if (vk == 0x2C) return "Print Screen";
     UINT sc = MapVirtualKeyA(vk, MAPVK_VK_TO_VSC);
     if (vk >= 0x21 && vk <= 0x2E) sc |= 0x100;
     std::array<char, 32> buf{};
