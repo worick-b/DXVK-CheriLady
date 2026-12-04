@@ -712,8 +712,8 @@ private:
             if (it == glyphs.end()) continue;
             const GlyphInfo& g = it->second;
             if (g.w > 0.0f && g.h > 0.0f) {
-                const float alignedX = std::round(penX);
-                UIInstance inst{ alignedX, static_cast<float>(y), g.w, g.h, g.u0, g.v0, g.u1, g.v1, packed, packed, 0, 0.0f, 1, 0.0f, 0.0f, 0.0f };
+                const float drawX = std::round(penX + g.xOff);
+                UIInstance inst{ drawX, static_cast<float>(y), g.w, g.h, g.u0, g.v0, g.u1, g.v1, packed, packed, 0, 0.0f, 1, 0.0f, 0.0f, 0.0f };
                 instances.push_back(inst);
             }
             penX += g.advance;
