@@ -265,21 +265,22 @@ private:
         const uint64_t ramSys = ramSysMb.load(std::memory_order_relaxed);
         const uint64_t ramProc = ramProcMb.load(std::memory_order_relaxed);
         const int fps = static_cast<int>(std::lround(measuredFps));
+        const bool useShadow = (bgAlpha < 0.35f);
 
         if (compactMode) {
             std::string l1 = apiName + "  " + std::to_string(fps) + " FPS (" + FormatFloat1(measuredMs) + " ms)";
-            ui.TextColored(ui.style.accent, l1);
+            ui.TextColored(ui.style.accent, l1, useShadow);
             std::string l2 = "CPU: " + std::to_string(cpu) + "%  |  GPU: " + std::to_string(gpu) + "%";
-            ui.TextColored(ShawarmaUI::Color(255, 175, 65, 255), l2);
+            ui.TextColored(ShawarmaUI::Color(255, 175, 65, 255), l2, useShadow);
         } else {
             std::string l1 = "GPU:   " + std::to_string(gpu) + " %  (" + std::to_string(vram) + " MB)";
-            ui.TextColored(ShawarmaUI::Color(90, 230, 110, 255), l1);
+            ui.TextColored(ShawarmaUI::Color(90, 230, 110, 255), l1, useShadow);
             std::string l2 = "CPU:   " + std::to_string(cpu) + " %";
-            ui.TextColored(ShawarmaUI::Color(85, 195, 255, 255), l2);
+            ui.TextColored(ShawarmaUI::Color(85, 195, 255, 255), l2, useShadow);
             std::string l3 = "RAM:   " + std::to_string(ramSys) + " MB  (" + std::to_string(ramProc) + " MB)";
-            ui.TextColored(ShawarmaUI::Color(255, 175, 65, 255), l3);
+            ui.TextColored(ShawarmaUI::Color(255, 175, 65, 255), l3, useShadow);
             std::string l4 = apiName + ":  " + std::to_string(fps) + " FPS  (" + FormatFloat1(measuredMs) + " ms)";
-            ui.TextColored(ShawarmaUI::Color(246, 243, 244, 255), l4);
+            ui.TextColored(ShawarmaUI::Color(246, 243, 244, 255), l4, useShadow);
         }
     }
 };
