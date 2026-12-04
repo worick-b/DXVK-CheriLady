@@ -418,12 +418,16 @@ public:
         cursorX = regionLeft; cursorY = panelBottom + S(style.itemSpacingY);
     }
 
-    Context& Text(std::string_view textUtf8) { return TextColored(style.text, textUtf8); }
+    Context& Text(std::string_view textUtf8, bool dropShadow = false) {
+        return TextColored(style.text, textUtf8, dropShadow);
+    }
 
-    Context& TextColored(Color color, std::string_view textUtf8) {
+    Context& TextColored(Color color, std::string_view textUtf8, bool dropShadow = false) {
         std::string disp(StripIdSuffix(textUtf8));
         int h = S(20), w = std::min(CalcTextWidth(disp) + S(4), GetAvailWidth()), x = cursorX, y = cursorY;
-        QueueOrDraw([this, x, y, disp = std::move(disp), color]() { EmitText(x, y + S(2), disp, color); });
+        QueueOrDraw([this, x, y, disp = std::move(disp), color, dropShadow]() {
+            EmitText(x, y + S(2), disp, color, dropShadow);
+        });
         AdvanceCursor(w, h);
         return *this;
     }
@@ -702,9 +706,10 @@ private:
         }
         return static_cast<int>(std::ceil(w));
     }
-    void EmitText(int x, int y, std::string_view utf8, Color col) {
+    void EmitText(int x, int y, std::string_view utf8, Color col, bool dropShadow = false) {
         float penX = static_cast<float>(x);
         uint32_t packed = PackColor(col);
+        uint32_t shadow = PackColor(Color(6, 8, 12, static_cast<uint8_t>(col.a * 0.92f)));
         for (size_t i = 0; i < utf8.size(); ++i) {
             uint32_t cp = static_cast<unsigned char>(utf8.at(i));
             if ((cp & 0xE0) == 0xC0 && i + 1 < utf8.size()) cp = ((cp & 0x1F) << 6) | (static_cast<unsigned char>(utf8.at(++i)) & 0x3F);
@@ -713,6 +718,10 @@ private:
             const GlyphInfo& g = it->second;
             if (g.w > 0.0f && g.h > 0.0f) {
                 const float drawX = std::round(penX + g.xOff);
+                if (dropShadow) {
+                    UIInstance sh{ drawX + 1.0f, static_cast<float>(y) + 1.0f, g.w, g.h, g.u0, g.v0, g.u1, g.v1, shadow, shadow, 0, 0.0f, 1, 0.0f, 0.0f, 0.0f };
+                    instances.push_back(sh);
+                }
                 UIInstance inst{ drawX, static_cast<float>(y), g.w, g.h, g.u0, g.v0, g.u1, g.v1, packed, packed, 0, 0.0f, 1, 0.0f, 0.0f, 0.0f };
                 instances.push_back(inst);
             }
