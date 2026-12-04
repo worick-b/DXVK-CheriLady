@@ -27,8 +27,10 @@ public:
     void AttachWindow(HWND hwnd) noexcept { windowBridge.Attach(hwnd); }
     void DetachWindow() noexcept { windowBridge.Detach(); }
 
-    void InitModules(std::string_view apiLabel = "DXVK-CL") {
+    void InitModules(std::string_view apiLabel = "Cheri-Lady") {
         config.Load();
+        shaderEnabled = config.shaderEnabled;
+        shaderParams = config.shader;
         ui.ApplyTheme(static_cast<ShawarmaUI::Theme>(config.theme));
         limiter.ApplyConfig(config);
         monitor.ApplyConfig(config);
@@ -72,4 +74,3 @@ private:
 };
 
 } // namespace WorickB
-
