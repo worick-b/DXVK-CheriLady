@@ -38,7 +38,9 @@ Designed to extract maximum performance and visual quality on classic graphics c
 3. Copy the corresponding DLL files into the **same folder as the game's `.exe` file**:
 * **DirectX 9 games:** `d3d9.dll`
 * **DirectX 10 / 11 games:** `d3d11.dll`, `dxgi.dll` (and `d3d10core.dll` if necessary)
-4. Launch the game as usual. Settings are automatically saved to the `WorickBLimiter.cfg` and `WorickBSuite.cfg` files within the game folder. ---
+4. Launch the game as usual. Settings are automatically saved to the `WorickBLimiter.cfg` and `WorickBSuite.cfg` files within the game folder.
+
+---
 
 ## Credits and License
 
