@@ -31,6 +31,10 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Fix MinGW cmath headers in ddraw
+        run: |
+          sed -i 's/std::sqrtf/std::sqrt/g; s/std::roundf/std::round/g' src/ddraw/d3d_process_vertices.h
+
       - name: Install Dependencies
         env:
           DEBIAN_FRONTEND: noninteractive
@@ -59,7 +63,7 @@ jobs:
           meson setup build-x86 --cross-file build-win32.txt --buildtype=release --strip -Denable_ddraw=true -Dcpu_arch=${{ matrix.simd }}
           ninja -C build-x86
 
-      - name: Package DLLs
+      - name: Package & Strip DLLs
         run: |
           mkdir -p release/${{ matrix.pkg_name }}/x64
           mkdir -p release/${{ matrix.pkg_name }}/x86
@@ -70,7 +74,7 @@ jobs:
           cp build-x64/src/d3d11/d3d11.dll release/${{ matrix.pkg_name }}/x64/ || true
           cp build-x64/src/dxgi/dxgi.dll release/${{ matrix.pkg_name }}/x64/ || true
 
-          # DLLs 32-bit
+          # DLLs 32-bit (inclui ddraw.dll e d3d8.dll)
           cp build-x86/src/ddraw/ddraw.dll release/${{ matrix.pkg_name }}/x86/ || true
           cp build-x86/src/d3d8/d3d8.dll release/${{ matrix.pkg_name }}/x86/ || true
           cp build-x86/src/d3d9/d3d9.dll release/${{ matrix.pkg_name }}/x86/ || true
@@ -78,7 +82,7 @@ jobs:
           cp build-x86/src/d3d11/d3d11.dll release/${{ matrix.pkg_name }}/x86/ || true
           cp build-x86/src/dxgi/dxgi.dll release/${{ matrix.pkg_name }}/x86/ || true
 
-          # Remove qualquer símbolo COFF/debug restante
+          # Remove símbolos de debug e tabela COFF
           x86_64-w64-mingw32-strip --strip-all release/${{ matrix.pkg_name }}/x64/*.dll || true
           i686-w64-mingw32-strip --strip-all release/${{ matrix.pkg_name }}/x86/*.dll || true
 
