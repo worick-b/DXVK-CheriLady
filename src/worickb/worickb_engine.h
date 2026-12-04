@@ -27,7 +27,7 @@ public:
     void AttachWindow(HWND hwnd) noexcept { windowBridge.Attach(hwnd); }
     void DetachWindow() noexcept { windowBridge.Detach(); }
 
-    void InitModules(std::string_view apiLabel = "DXVK_Cheri-Lady") {
+    void InitModules(std::string_view apiLabel = "DXVK") {
         config.Load();
         ui.ApplyTheme(static_cast<ShawarmaUI::Theme>(config.theme));
         limiter.ApplyConfig(config);
