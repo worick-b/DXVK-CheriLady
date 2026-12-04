@@ -134,5 +134,4 @@ jobs:
         with:
           tag_name: ${{ steps.tag.outputs.name }}
           name: DXVK-Cheri_Lady ${{ steps.tag.outputs.name }}
-          generate_release_notes: true
           files: artifacts/*.zip
