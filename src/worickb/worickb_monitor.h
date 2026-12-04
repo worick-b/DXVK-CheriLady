@@ -247,7 +247,7 @@ private:
 
         if (compactMode) {
             std::string l1 = apiName + "  " + std::to_string(fps) + " FPS (" + FormatFloat1(measuredMs) + " ms)";
-            ui.TextColored(ShawarmaUI::Color(242, 140, 166, 255), l1);
+           ui.TextColored(ui.style.accent, l1);
 
             std::string l2 = "CPU: " + std::to_string(cpu) + "%  |  GPU: " + std::to_string(gpu) + "%";
             ui.TextColored(ShawarmaUI::Color(255, 175, 65, 255), l2);
