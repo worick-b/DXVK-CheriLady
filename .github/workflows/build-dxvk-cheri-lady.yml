@@ -77,9 +77,13 @@ jobs:
           cp build-x86/src/d3d11/d3d11.dll release/${{ matrix.pkg_name }}/x86/ || true
           cp build-x86/src/dxgi/dxgi.dll release/${{ matrix.pkg_name }}/x86/ || true
 
-          # Limpa símbolos COFF/debug e seções extras mantendo .reloc intacto
-          x86_64-w64-mingw32-strip --strip-unneeded --remove-section=.comment --remove-section=.note release/${{ matrix.pkg_name }}/x64/*.dll || true
-          i686-w64-mingw32-strip --strip-unneeded --remove-section=.comment --remove-section=.note release/${{ matrix.pkg_name }}/x86/*.dll || true
+          # Remove 100% da tabela COFF/debug e reduz tamanho preservando .reloc
+          for dll in release/${{ matrix.pkg_name }}/x64/*.dll; do
+            x86_64-w64-mingw32-objcopy --strip-all --keep-section=.reloc "$dll" || true
+          done
+          for dll in release/${{ matrix.pkg_name }}/x86/*.dll; do
+            i686-w64-mingw32-objcopy --strip-all --keep-section=.reloc "$dll" || true
+          done
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
