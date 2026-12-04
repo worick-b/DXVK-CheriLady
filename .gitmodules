@@ -1,0 +1,3 @@
+[submodule "src/worickb/ShawarmaUI"]
+	path = src/worickb/ShawarmaUI
+	url = https://github.com/worick-b/ShawarmaUI

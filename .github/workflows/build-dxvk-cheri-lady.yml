@@ -30,6 +30,11 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          submodules: recursive
+    
+      - name: Update ShawarmaUI Submodule to Latest
+        run: |
+          git submodule update --remote src/worickb/ShawarmaUI
 
       - name: Fix MinGW cmath headers in ddraw
         run: |
