@@ -1,22 +1,35 @@
-`~Cheri Cheri Lady`
+# `~Cheri Cheri Lady`
 
-**Worick B. — DXVK_Cheri-Lady for Windows** - A custom, ultra-lightweight edition of **DXVK-Sarek** (Vulkan 1.1/1.2) featuring native graphical post-processing, a custom **ShawarmaUI_VK** interface, a high-precision FPS limiter, an OSD performance monitor, and automatic conversion to **Borderless Fullscreen**.
+**Worick B. — DXVK_Cheri-Lady for Windows & Winlator** is a custom, ultra-lightweight edition of **DXVK-Sarek** (Vulkan 1.1/1.2) featuring native graphical post-processing, a built-in **ShawarmaUI_VK** overlay, a high-precision FPS limiter, an asynchronous OSD performance monitor, and automatic **Borderless Fullscreen** conversion.
 
-Designed to extract maximum performance and visual quality on classic graphics cards without relying on external injectors like ReShade or RivaTuner.
+Designed to extract maximum performance and visual clarity on older/classic GPUs and translation layers without relying on external injectors such as ReShade or RivaTuner.
 
 ---
 
 ## Key Features
 
 * **Native Post-Processing Shaders (SPIR-V):**
-* **Defog & Color Restoration:** Removes gray haze while preserving pure whites. 
-* **Multi-ethnic Skin Tone Protection (YCbCr):** Maintains natural skin tones without oversaturation. 
-* **Luminance-based Contrast Curve:** Enhances depth without losing detail in shadows. 
-* **FXAA with Text Protection + Contrast Adaptive Sharpening (CAS):** Smooths 3D aliasing without blurring HUD text/fonts. 
-* **Cel-Shading & Debanding:** Adds subtle outlines and eliminates color banding (gradient artifacts).
-* **ShawarmaUI_VK:** A graphical interface written entirely in C++17 using Vulkan (utilizing SDF and native font atlases). It features minimal VRAM usage (~15 MB) and supports custom themes and multiple languages ​​(PT-BR / EN).
-* **Integrated FPS Limiter:** Precise control via QPC + Waitable Timer, with separate profiles for background windows.
-* **Asynchronous OSD Monitor:** Tracks FPS, frametime, CPU, GPU, RAM, and VRAM usage on a dedicated thread (with zero impact on rendering performance). * **Automatic Borderless Fullscreen:** Prevents exclusive video mode switching in Win32, eliminating "Not Responding" freezes and allowing for instant Alt+Tab in older games.
+  * **Defog & Color Restoration:** Removes washed-out gray haze while preserving pure whites.
+  * **Multi-Ethnic Skin Tone Protection (YCbCr):** Keeps skin tones natural without oversaturation.
+  * **Luminance-Based Contrast Curve:** Enhances image depth without crushing shadow details.
+  * **FXAA with Text Protection + Contrast Adaptive Sharpening (CAS):** Smooths 3D aliasing without blurring HUD elements or fonts.
+  * **Cel-Shading & Debanding:** Adds subtle outlines and eliminates color banding artifacts.
+* **ShawarmaUI_VK:** A lightweight graphical interface written entirely in C++17 using native Vulkan rendering (SDF shapes and native font atlases), consuming minimal VRAM (~15 MB) with custom themes and multi-language support (**PT-BR / EN**).
+* **Integrated FPS Limiter:** Ultra-low-latency frame pacing powered by QPC + Waitable Timers, including a separate FPS cap when the game window is in the background.
+* **Asynchronous OSD Monitor:** Tracks FPS, frametime, CPU, GPU, RAM, and VRAM usage on a dedicated background thread with zero rendering overhead.
+* **Automatic Borderless Fullscreen:** Intercepts Win32 exclusive fullscreen mode switches, preventing *"Not Responding"* freezes and enabling instant `Alt+Tab` in classic titles.
+
+---
+
+## Which Release Should I Download?
+
+Choose the package from the **[Releases](../../releases)** page that matches your hardware or environment:
+
+| Release Package | Target Architecture | Recommended For |
+| :--- | :--- | :--- |
+| **`...-AVX.zip`** | `x64` (AVX) + `x86` (SSE4.2) | **Modern PCs & Laptops** (Up from Intel Core 2nd Gen / AMD Opteron & FX) |
+| **`...-SSE4.2.zip`** | `x64` (SSE4.2) + `x86` (SSE4.2) | **Intel Laptops without AVX** (Celeron / Pentium N-series, Atom, 1st Gen Core) |
+| **`...-Legacy-SSE2.zip`** | `x64` (SSE2) + `x86` (SSE2) | **Android (Winlator / Box64)** and legacy pre-2008 CPUs |
 
 ---
 
@@ -25,22 +38,24 @@ Designed to extract maximum performance and visual quality on classic graphics c
 | Key | Action |
 | :--- | :--- |
 | **`HOME`** or **`INSERT`** | Open / Close the **ShawarmaUI_VK** menu |
-| **`DELETE`** | Enable / Disable the **FPS Limiter** |
+| **`DELETE`** | Toggle the **FPS Limiter** On / Off |
 | **`F9`** | Show / Hide the on-screen **OSD Monitor** |
 
 ---
 
 ## How to Install in a Game
 
-1. Download the version from the **Releases** section.
-2. Determine whether the game executable is **64-bit (`x64`)** or **32-bit (`x86`)**.
-3. Copy the corresponding DLL files into the **same folder as the game's `.exe` file**:
-* **DirectX 9 games:** `d3d9.dll`
-* **DirectX 10 / 11 games:** `d3d11.dll`, `dxgi.dll` (and `d3d10core.dll` if necessary)
-4. Launch the game as usual. Settings are automatically saved to the `WorickBLimiter.cfg` and `WorickBSuite.cfg` files within the game folder.
+1. Download the appropriate `.zip` package from the **[Releases](../../releases)** section.
+2. Check whether the game executable is **64-bit (`x64`)** or **32-bit (`x86`)**.
+3. Extract the required DLL files into the **same folder as the game's `.exe` file**:
+   * **DirectDraw games (`x86` only):** `ddraw.dll` **+** `d3d9.dll`
+   * **DirectX 8 games (`x86` only):** `d3d8.dll` **+** `d3d9.dll`
+   * **DirectX 9 games:** `d3d9.dll`
+   * **DirectX 10 / 11 games:** `d3d11.dll` **+** `dxgi.dll` *(and `d3d10core.dll` if needed)*
+4. Launch the game normally. Configuration files (`WorickBLimiter.cfg` and `WorickBSuite.cfg`) will be generated automatically inside the game directory.
 
 ---
 
 ## Credits and License
 
-This project is a modified version based on **[DXVK-Sarek](https://github.com/pythonlover02/DXVK-Sarek)** (by *pythonlover02*) and **[DXVK](https://github.com/doitsujin/dxvk)** (by *Philip Rebohle*), distributed under the terms of the **zlib license**.
+This project is a modified fork based on **[DXVK-Sarek](https://github.com/pythonlover02/DXVK-Sarek)** (by *pythonlover02*) and **[DXVK](https://github.com/doitsujin/dxvk)** (by *Philip Rebohle*), distributed under the terms of the **zlib license**.
