@@ -20,7 +20,7 @@ BEGIN
       VALUE "InternalName",     "dxgi.dll"
       VALUE "LegalCopyright",   "zlib/libpng license"
       VALUE "OriginalFilename", "dxgi.dll"
-      VALUE "ProductName",      "DXVK"
+      VALUE "ProductName",      "DXVK_Cheri-Lady"
       VALUE "ProductVersion",   "10.0.17763.1"
     END
   END
