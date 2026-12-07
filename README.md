@@ -40,7 +40,7 @@ Choose the package from the **[Releases](../../releases)** page that matches you
 | :--- | :--- |
 | **`HOME`** or **`INSERT`** | Open / Close the **ShawarmaUI_VK** menu |
 | **`DELETE`** | Toggle the **FPS Limiter** On / Off *(customizable)* |
-| **`F9`** | Show / Hide the on-screen **OSD Monitor** |
+| **`F9`** | Show / Hide the on-screen **OSD Monitor** *(customizable)* |
 | **`PRINT SCREEN`** | Capture a **PNG Screenshot** to `Screenshots/` *(customizable)* |
 
 ---
