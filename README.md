@@ -1,6 +1,6 @@
 ### `~Cheri Cheri Lady`
 
-#### A custom edition of **[DXVK-Sarek](https://github.com/pythonlover02/DXVK-Sarek)**, featuring native graphical post-processing, high-precision FPS limiter, an asynchronous OSD performance monitor, native PNG screenshots and automatic Borderless Fullscreen conversion.
+#### A custom edition of **[DXVK-Sarek](https://github.com/pythonlover02/DXVK-Sarek)**, featuring native graphical post-processing, high-precision FPS limiter, asynchronous OSD performance monitor, native PNG screenshots and automatic Borderless Fullscreen conversion.
 
 #### Designed to extract maximum performance and visual clarity on older/classic GPUs and translation layers without relying on external injectors such as ReShade or RivaTuner.
 ---
