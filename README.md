@@ -1,6 +1,6 @@
 ## `~Cheri Cheri Lady`
 
-**Worick B. — DXVK_Cheri-Lady** is a custom, ultra-lightweight edition of **[DXVK-Sarek](https://github.com/pythonlover02/DXVK-Sarek)** `(Vulkan 1.1/1.2 translation of DX3-11)` featuring native graphical post-processing, a built-in **ShawarmaUI_VK** overlay, a high-precision FPS limiter, an asynchronous OSD performance monitor, native PNG screenshots, and automatic **Borderless Fullscreen** conversion.
+**Worick B. — DXVK_Cheri-Lady** is a custom, lightweight edition of **[DXVK-Sarek](https://github.com/pythonlover02/DXVK-Sarek)** `(Vulkan 1.1/1.2 translation of DX3-11)` featuring native graphical post-processing, a built-in **ShawarmaUI_VK** overlay, a high-precision FPS limiter, an asynchronous OSD performance monitor, native PNG screenshots, and automatic **Borderless Fullscreen** conversion.
 
 Designed to extract maximum performance and visual clarity on older/classic GPUs and translation layers without relying on external injectors such as ReShade or RivaTuner.
 
