@@ -10,7 +10,7 @@
 #include <string_view>
 #include <thread>
 
-#include "ShawarmaUI_VK.h"
+#include "KiraThorneUI_VK.h"
 #include "worickb_config.h"
 #include "worickb_sensors.h"
 
@@ -64,7 +64,7 @@ public:
         cfg.posY = posY;
     }
 
-    bool UpdateHotkey(const ShawarmaUI::Context& ui, SuiteConfig& cfg) {
+    bool UpdateHotkey(const KTUI::Context& ui, SuiteConfig& cfg) {
         if (ui.IsKeyPressed(0x78)) { // 0x78 = VK_F9
             showOsd = !showOsd;
             if (showOsd) {
@@ -96,7 +96,7 @@ public:
         vramMb.store(currentVramMb, std::memory_order_relaxed);
     }
 
-    void DrawOSD(ShawarmaUI::Context& ui) {
+    void DrawOSD(KTUI::Context& ui) {
         if (!showOsd) return;
 
         const float screenW = static_cast<float>(std::max(320, ui.GetClientWidth()));
@@ -124,7 +124,7 @@ public:
         ui.style.border.a = savedBorderA;
     }
 
-    bool DrawSettingsUI(ShawarmaUI::Context& ui, SuiteConfig& cfg) {
+    bool DrawSettingsUI(KTUI::Context& ui, SuiteConfig& cfg) {
         const auto& tr = GetTexts(cfg.lang);
         bool saveNeeded = false;
 
@@ -199,12 +199,12 @@ private:
           "Posicao Horizontal", "Posicao Vertical", "Sup. Esq", "Sup. Dir", "Inf. Esq", "Inf. Dir" }
     }};
 
-    [[nodiscard]] float GetOsdActualWidth(const ShawarmaUI::Context& ui) const noexcept {
+    [[nodiscard]] float GetOsdActualWidth(const KTUI::Context& ui) const noexcept {
         const float baseW = compactMode ? 248.0f : 236.0f;
         return std::round(baseW * ui.dpiScale);
     }
 
-    [[nodiscard]] float GetOsdActualHeight(const ShawarmaUI::Context& ui) const noexcept {
+    [[nodiscard]] float GetOsdActualHeight(const KTUI::Context& ui) const noexcept {
         const int lines = compactMode ? 2 : 4;
         const float pad = std::round(12.0f * ui.dpiScale);
         const float lineH = std::round(20.0f * ui.dpiScale);
@@ -258,7 +258,7 @@ private:
         }
     }
 
-    void RenderOsdLines(ShawarmaUI::Context& ui) const {
+    void RenderOsdLines(KTUI::Context& ui) const {
         const int cpu = static_cast<int>(std::lround(cpuUsage.load(std::memory_order_relaxed)));
         const int gpu = static_cast<int>(std::lround(gpuUsage.load(std::memory_order_relaxed)));
         const uint64_t vram = vramMb.load(std::memory_order_relaxed);
@@ -271,16 +271,16 @@ private:
             std::string l1 = apiName + "  " + std::to_string(fps) + " FPS (" + FormatFloat1(measuredMs) + " ms)";
             ui.TextColored(ui.style.accent, l1, useShadow);
             std::string l2 = "CPU: " + std::to_string(cpu) + "%  |  GPU: " + std::to_string(gpu) + "%";
-            ui.TextColored(ShawarmaUI::Color(255, 175, 65, 255), l2, useShadow);
+            ui.TextColored(KTUI::Color(255, 175, 65, 255), l2, useShadow);
         } else {
             std::string l1 = "GPU:   " + std::to_string(gpu) + " %  (" + std::to_string(vram) + " MB)";
-            ui.TextColored(ShawarmaUI::Color(90, 230, 110, 255), l1, useShadow);
+            ui.TextColored(KTUI::Color(90, 230, 110, 255), l1, useShadow);
             std::string l2 = "CPU:   " + std::to_string(cpu) + " %";
-            ui.TextColored(ShawarmaUI::Color(85, 195, 255, 255), l2, useShadow);
+            ui.TextColored(KTUI::Color(85, 195, 255, 255), l2, useShadow);
             std::string l3 = "RAM:   " + std::to_string(ramSys) + " MB  (" + std::to_string(ramProc) + " MB)";
-            ui.TextColored(ShawarmaUI::Color(255, 175, 65, 255), l3, useShadow);
+            ui.TextColored(KTUI::Color(255, 175, 65, 255), l3, useShadow);
             std::string l4 = apiName + ":  " + std::to_string(fps) + " FPS  (" + FormatFloat1(measuredMs) + " ms)";
-            ui.TextColored(ShawarmaUI::Color(246, 243, 244, 255), l4, useShadow);
+            ui.TextColored(KTUI::Color(246, 243, 244, 255), l4, useShadow);
         }
     }
 };

@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-#include "ShawarmaUI_VK.h"
+#include "KiraThorneUI_VK.h"
 #include "worickb_config.h"
 
 namespace WorickB {
@@ -50,7 +50,7 @@ public:
         cfg.hotkeyVk = hotkeyVk;
     }
 
-    bool UpdateHotkey(const ShawarmaUI::Context& ui, SuiteConfig& cfg) {
+    bool UpdateHotkey(const KTUI::Context& ui, SuiteConfig& cfg) {
         if (ignoreNextPress) {
             if (!ui.IsKeyDown(hotkeyVk)) ignoreNextPress = false;
             return false;
@@ -64,7 +64,7 @@ public:
         return false;
     }
 
-    bool DrawUI(ShawarmaUI::Context& ui, SuiteConfig& cfg) {
+    bool DrawUI(KTUI::Context& ui, SuiteConfig& cfg) {
         const auto& tr = GetTexts(cfg.lang);
         bool saveNeeded = false;
 

@@ -10,7 +10,7 @@ namespace WorickB {
 class Engine {
 public:
     WorickBShaderParams shaderParams{};
-    ShawarmaUI::Context ui{};
+    KTUI::Context ui{};
     FPSLimiter limiter{};
     PerformanceMonitor monitor{};
     SuiteConfig config{};
@@ -31,7 +31,7 @@ public:
         config.Load();
         shaderEnabled = config.shaderEnabled;
         shaderParams = config.shader;
-        ui.ApplyTheme(static_cast<ShawarmaUI::Theme>(config.theme));
+        ui.ApplyTheme(static_cast<KTUI::Theme>(config.theme));
         limiter.ApplyConfig(config);
         monitor.ApplyConfig(config);
         limiter.Init();

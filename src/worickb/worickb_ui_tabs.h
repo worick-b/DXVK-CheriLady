@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "worickb_shader_params.h"
-#include "ShawarmaUI_VK.h"
+#include "KiraThorneUI_VK.h"
 #include "worickb_limiter.h"
 #include "worickb_monitor.h"
 
@@ -36,7 +36,7 @@ public:
         return res;
     }
 
-    static void DrawShaderTab(ShawarmaUI::Context& ui, WorickBShaderParams& params, bool& enabled, SuiteConfig& cfg, bool isEn) {
+    static void DrawShaderTab(KTUI::Context& ui, WorickBShaderParams& params, bool& enabled, SuiteConfig& cfg, bool isEn) {
         bool saveNeeded = false;
         saveNeeded |= ui.ToggleSwitch(isEn ? "Enable WorickB Post-Processing" : "Ativar Pos-Processamento WorickB", enabled);
 
@@ -119,7 +119,7 @@ public:
     }
 
     static void DrawMainMenu(
-        ShawarmaUI::Context& ui,
+        KTUI::Context& ui,
         WorickBShaderParams& params,
         FPSLimiter& limiter,
         PerformanceMonitor& monitor,
@@ -129,7 +129,7 @@ public:
     {
         const bool isEn = (cfg.lang == 0);
         ui.SetCursorPos(24, 24);
-        auto mainPanel = ui.Panel("SHAWARMAUI - VULKAN EDITION", ui.style.accent, 420);
+        auto mainPanel = ui.Panel("KTUI - VULKAN EDITION", ui.style.accent, 420);
 
         std::vector<std::string> tabs = isEn
             ? std::vector<std::string>{ "Shader", "Limiter", "Monitor", "Visual" }

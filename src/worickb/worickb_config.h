@@ -12,7 +12,7 @@ namespace WorickB {
 
 struct SuiteConfig {
     int   lang               = 1;     // 0 = EN, 1 = PT-BR
-    int   theme              = 0;     // 0 = CrimsonGold, 1 = CyberPurple, 2 = VelvetRose, 3 = LightClean
+    int   theme              = 0;     // 0 = SilverFang, 1 = CyberPurple, 2 = VelvetRose, 3 = LightGlass
     bool  limiterEnabled     = true;
     float fpsLimit           = 40.0f;
     float fpsLimitBg         = 10.0f;

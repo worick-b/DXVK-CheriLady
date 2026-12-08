@@ -6,7 +6,7 @@
 #include <array>
 #include <cstddef>
 
-#include "ShawarmaUI_VK.h"
+#include "KiraThorneUI_VK.h"
 
 namespace WorickB {
 
@@ -29,7 +29,7 @@ public:
         return targetHwnd != nullptr && GetForegroundWindow() == targetHwnd;
     }
 
-    void PollInput(ShawarmaUI::Context& ui) const noexcept {
+    void PollInput(KTUI::Context& ui) const noexcept {
         if (!IsWindowFocused()) {
             ui.ClearInputState();
             return;
