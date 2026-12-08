@@ -1,5 +1,5 @@
 #include "dxvk_swapchain_blitter.h"
-#include "../worickb/ShawarmaUI_FontGDI.h"
+#include "../worickb/KiraThorneUI_FontGDI.h"
 
 #include <dxvk_present_frag.h>
 #include <dxvk_present_frag_blit.h>
@@ -144,7 +144,7 @@ namespace dxvk {
     DxvkBufferCreateInfo uboInfo{ sizeof(WorickBShaderParams), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_ACCESS_UNIFORM_READ_BIT };
     m_wbUbo = m_device->createBuffer(uboInfo, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
 
-    DxvkBufferCreateInfo ssboInfo{ sizeof(ShawarmaUI::UIInstance) * 4096,
+    DxvkBufferCreateInfo ssboInfo{ sizeof(KTUI::UIInstance) * 4096,
       VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
       VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_ACCESS_SHADER_READ_BIT };
     m_wbUiSsbo = m_device->createBuffer(ssboInfo, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
@@ -225,7 +225,7 @@ namespace dxvk {
 
     if (!m_wbFontUploaded) {
       int w = 0, h = 0;
-      auto px = ShawarmaUI::FontAtlasBuilderGDI::BuildR8(WorickB::Engine::Instance().ui, w, h);
+      auto px = KTUI::FontAtlasBuilderGDI::BuildR8(WorickB::Engine::Instance().ui, w, h);
       if (!px.empty() && m_wbFontImg != nullptr) {
         DxvkBufferCreateInfo stgInfo{ px.size(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_READ_BIT };
         auto stg = m_device->createBuffer(stgInfo, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
@@ -245,7 +245,7 @@ namespace dxvk {
     if (instances.empty()) return;
 
     const size_t count = std::min<size_t>(instances.size(), 4096);
-    const size_t bytes = count * sizeof(ShawarmaUI::UIInstance);
+    const size_t bytes = count * sizeof(KTUI::UIInstance);
     ctx->updateBuffer(m_wbUiSsbo, 0, bytes, instances.data());
 
     DxvkInputAssemblyState iaState{ VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST, VK_FALSE, 0 };
