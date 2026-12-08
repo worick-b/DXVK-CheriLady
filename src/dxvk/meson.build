@@ -137,7 +137,7 @@ lib_windowscodecs = cpp.find_library('windowscodecs')
 
 dxvk_extra_deps = [ thread_dep, vkcommon_dep, lib_pdh, lib_winmm, lib_gdi32, lib_ole32, lib_windowscodecs ]
 
-worickb_ui_inc = include_directories('../worickb/ShawarmaUI/include')
+worickb_ui_inc = include_directories('../worickb/KiraThorneUI/include')
 
 dxvk_lib = static_library('dxvk', dxvk_src, glsl_generator.process(dxvk_shaders), dxvk_version,
   link_with           : [ util_lib, spirv_lib, wsi_lib ],
