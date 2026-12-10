@@ -142,11 +142,11 @@ worickb_ui_inc = include_directories('../worickb/KiraThorneUI/include')
 dxvk_lib = static_library('dxvk', dxvk_src, glsl_generator.process(dxvk_shaders), dxvk_version,
   link_with           : [ util_lib, spirv_lib, wsi_lib ],
   dependencies        : dxvk_extra_deps,
-  include_directories : [ dxvk_include_path, worickb_ui_inc ],
+  include_directories : [ dxvk_include_path, worickb_ui_inc, './include', './src/worickb/KiraThorneUI/include' ],
 )
 
 dxvk_dep = declare_dependency(
   link_with           : [ dxvk_lib ],
   dependencies        : dxvk_extra_deps,
-  include_directories : [ dxvk_include_path, worickb_ui_inc ],
+  include_directories : [ dxvk_include_path, worickb_ui_inc, './include', './src/worickb/KiraThorneUI/include' ],
 )
