@@ -83,6 +83,9 @@ if fs.is_dir('./include/spirv/include')
 elif not cpp.check_header('spirv/unified1/spirv.hpp')
   error('Missing SPIRV-Headers')
 endif
+if fs.is_dir('./src/worickb/KiraThorneUI/include')
+  dxvk_include_dirs += ['./src/worickb/KiraThorneUI/include']
+endif
 
 if platform == 'windows'
   compiler_args += [
