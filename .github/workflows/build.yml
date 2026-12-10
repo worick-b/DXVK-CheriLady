@@ -100,7 +100,7 @@ jobs:
           git fetch --tags
           LATEST_TAG=$(git tag --sort=-v:refname | head -n 1)
           if [ -z "$LATEST_TAG" ]; then
-            NEXT_TAG="v1.0.0"
+            NEXT_TAG="v1.0.8"
           else
             BASE=$(echo "$LATEST_TAG" | sed -E 's/([0-9]+)$//')
             NUM=$(echo "$LATEST_TAG" | grep -oE '[0-9]+$')
