@@ -1,5 +1,5 @@
 #include "dxvk_swapchain_blitter.h"
-#include "../worickb/KiraThorneUI_FontGDI.h"
+#include "KiraThorneUI_FontGDI.h"
 
 #include <dxvk_present_frag.h>
 #include <dxvk_present_frag_blit.h>
