@@ -1,4 +1,4 @@
-name: Build DXVK-Cheri_Lady (3 Variants)
+name: Build 3 Variants
 
 on:
   workflow_dispatch:
@@ -17,24 +17,24 @@ jobs:
         include:
           - simd: sse2
             label: Legacy-SSE2
-            pkg_name: DXVK-Cheri_Lady-Legacy-SSE2
+            pkg_name: DXVK-CheriLady-Legacy-SSE2
           - simd: sse4.2
             label: SSE4.2
-            pkg_name: DXVK-Cheri_Lady-SSE4.2
+            pkg_name: DXVK-CheriLady-SSE4.2
           - simd: avx
             label: AVX
-            pkg_name: DXVK-Cheri_Lady-AVX
+            pkg_name: DXVK-CheriLady-AVX
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
-      - name: Clone ShawarmaUI
+      - name: Clone KiraThorneUI
         run: |
-          rm -rf src/worickb/ShawarmaUI
-          git clone --depth 1 https://github.com/worick-b/ShawarmaUI src/worickb/ShawarmaUI
+          rm -rf src/worickb/KiraThorneUI
+          git clone --depth 1 https://github.com/worick-b/KiraThorneUI src/worickb/KiraThorneUI
 
       - name: Fix MinGW cmath headers in ddraw
         run: |
@@ -83,7 +83,7 @@ jobs:
           cp build-x86/src/dxgi/dxgi.dll release/${{ matrix.pkg_name }}/x86/ || true
 
       - name: Upload Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.pkg_name }}
           path: release/${{ matrix.pkg_name }}/
@@ -94,7 +94,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
@@ -113,7 +113,7 @@ jobs:
           echo "name=$NEXT_TAG" >> $GITHUB_OUTPUT
 
       - name: Download Artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: artifacts
 
@@ -121,13 +121,13 @@ jobs:
         run: |
           cd artifacts
           TAG="${{ steps.tag.outputs.name }}"
-          zip -r "DXVK-Cheri_Lady-${TAG}-Legacy-SSE2.zip" DXVK-Cheri_Lady-Legacy-SSE2/
-          zip -r "DXVK-Cheri_Lady-${TAG}-SSE4.2.zip" DXVK-Cheri_Lady-SSE4.2/
-          zip -r "DXVK-Cheri_Lady-${TAG}-AVX.zip" DXVK-Cheri_Lady-AVX/
+          zip -r "DXVK-CheriLady-${TAG}-Legacy-SSE2.zip" DXVK-CheriLady-Legacy-SSE2/
+          zip -r "DXVK-CheriLady-${TAG}-SSE4.2.zip" DXVK-CheriLady-SSE4.2/
+          zip -r "DXVK-CheriLady-${TAG}-AVX.zip" DXVK-CheriLady-AVX/
 
       - name: Publish Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.tag.outputs.name }}
-          name: DXVK-Cheri_Lady ${{ steps.tag.outputs.name }}
+          name: DXVK-CheriLady ${{ steps.tag.outputs.name }}
           files: artifacts/*.zip
