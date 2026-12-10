@@ -4,12 +4,16 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     name: Build ${{ matrix.label }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -28,13 +32,13 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
 
       - name: Clone KiraThorneUI
-        run: |
-          rm -rf src/worickb/KiraThorneUI
-          git clone --depth 1 https://github.com/worick-b/KiraThorneUI src/worickb/KiraThorneUI
+        uses: actions/checkout@v6
+        with:
+          repository: worick-b/KiraThorneUI
+          path: src/worickb/KiraThorneUI
+          sparse-checkout: include
 
       - name: Fix MinGW cmath headers in ddraw
         run: |
@@ -79,15 +83,20 @@ jobs:
           cp build-x86/src/dxgi/dxgi.dll release/${{ matrix.pkg_name }}/x86/ || true
 
       - name: Upload Artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.pkg_name }}
           path: release/${{ matrix.pkg_name }}/
+          retention-days: 7
 
   release:
     name: Create GitHub Release
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v6
@@ -113,17 +122,25 @@ jobs:
         with:
           path: artifacts
 
-      - name: Zip DLLs
+      - name: Zip DLLs and Generate Checksums
         run: |
           cd artifacts
           TAG="${{ steps.tag.outputs.name }}"
           zip -r "DXVK-CheriLady-${TAG}-Legacy-SSE2.zip" DXVK-CheriLady-Legacy-SSE2/
           zip -r "DXVK-CheriLady-${TAG}-SSE4.2.zip" DXVK-CheriLady-SSE4.2/
           zip -r "DXVK-CheriLady-${TAG}-AVX.zip" DXVK-CheriLady-AVX/
+          sha256sum *.zip > sha256sums.txt
+
+      - name: Generate Build Provenance (Attestation)
+        uses: actions/attest@v4
+        with:
+          subject-path: 'artifacts/*.zip'
 
       - name: Publish Release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.tag.outputs.name }}
           name: DXVK-CheriLady ${{ steps.tag.outputs.name }}
-          files: artifacts/*.zip
+          files: |
+            artifacts/*.zip
+            artifacts/sha256sums.txt
