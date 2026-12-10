@@ -50,15 +50,11 @@ jobs:
             meson ninja-build glslang-tools ccache g++-mingw-w64-x86-64-win32 g++-mingw-w64-i686-win32
 
       - name: Compile x64 (${{ matrix.label }})
-        env:
-          CCACHE_DIR: ${{ github.workspace }}/.ccache
         run: |
           meson setup build-x64 --cross-file build-win64.txt --buildtype=release --strip -Denable_ddraw=false -Dcpu_arch=${{ matrix.simd }}
           ninja -C build-x64
 
       - name: Compile x86 (${{ matrix.label }})
-        env:
-          CCACHE_DIR: ${{ github.workspace }}/.ccache
         run: |
           meson setup build-x86 --cross-file build-win32.txt --buildtype=release --strip -Denable_ddraw=true -Dcpu_arch=${{ matrix.simd }}
           ninja -C build-x86
@@ -83,7 +79,7 @@ jobs:
           cp build-x86/src/dxgi/dxgi.dll release/${{ matrix.pkg_name }}/x86/ || true
 
       - name: Upload Artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.pkg_name }}
           path: release/${{ matrix.pkg_name }}/
