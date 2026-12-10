@@ -1,16 +1,16 @@
-### `~Cheri Cheri Lady`
+#### `~Cheri Cheri Lady`
 
 | Overview |
 | :--- |
-| A custom edition of **[DXVK-Sarek](https://github.com/pythonlover02/DXVK-Sarek)**, featuring native graphical post-processing, high-precision FPS limiter, asynchronous OSD performance monitor, native PNG screenshots and automatic Borderless Fullscreen conversion. |
-| Designed to extract maximum performance and visual clarity on older/classic GPUs and translation layers without relying on external injectors such as ReShade or RivaTuner. |
+| A custom edition of **[DXVK-Sarek](https://github.com/pythonlover02/DXVK-Sarek)**. |
+| Reach maximum performance and visual clarity on older/classic GPUs and translation layers without relying on external injectors. |
 
 ## Key Features
 
 | Feature | Details |
 | :--- | :--- |
 | **Native Post-Processing Shaders (SPIR-V)** | **Defog & Color Restoration:** Removes washed-out gray haze while preserving pure whites.<br>**Multi-Ethnic Skin Tone Protection (YCbCr):** Keeps skin tones natural without oversaturation.<br>**Luminance-Based Contrast Curve:** Enhances image depth without crushing shadow details.<br>**FXAA with Text Protection + Contrast Adaptive Sharpening (CAS):** Smooths 3D aliasing without blurring HUD elements or fonts.<br>**Cel-Shading & Debanding:** Adds subtle outlines and eliminates color banding artifacts. |
-| **ShawarmaUI_VK** | A lightweight graphical interface, consuming minimal VRAM (~15 MB) with custom themes and multi-language support. |
+| **KiraThorneUI_VK** | A sexy interface, consuming minimal VRAM (~15 MB) with custom themes and multi-language support. |
 | **Integrated FPS Limiter** | Ultra-low-latency frame pacing powered by QPC + Waitable Timers, including a separate FPS cap when the game window is in the background. |
 | **Asynchronous OSD Monitor** | Tracks FPS, frametime, CPU, GPU, RAM, and VRAM usage on a dedicated background thread with zero rendering overhead. |
 | **Native PNG Screenshot** | Captures clean image (including post-processing effects) and save them to the `Screenshots/` folder. |
