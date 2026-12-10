@@ -1,53 +1,55 @@
 #### `~Cheri Cheri Lady`
 
-| Overview |
+| Worick B. — DXVK Cheri Lady |
 | :--- |
-| A custom edition of **[DXVK-Sarek](https://github.com/pythonlover02/DXVK-Sarek)**. |
-| Reach maximum performance and visual clarity on older/classic GPUs and translation layers without relying on external injectors. |
+| Custom **[DXVK-Sarek](https://github.com/pythonlover02/DXVK-Sarek)** edition built for maximum performance and visual clarity on classic GPUs and translation layers — with zero external injectors. |
 
-## Key Features
+## ✨ Features
 
-| Feature | Details |
+| Feature | What it does |
 | :--- | :--- |
-| **Native Post-Processing Shaders (SPIR-V)** | **Defog & Color Restoration:** Removes washed-out gray haze while preserving pure whites.<br>**Multi-Ethnic Skin Tone Protection (YCbCr):** Keeps skin tones natural without oversaturation.<br>**Luminance-Based Contrast Curve:** Enhances image depth without crushing shadow details.<br>**FXAA with Text Protection + Contrast Adaptive Sharpening (CAS):** Smooths 3D aliasing without blurring HUD elements or fonts.<br>**Cel-Shading & Debanding:** Adds subtle outlines and eliminates color banding artifacts. |
-| **KiraThorneUI_VK** | A sexy interface, consuming minimal VRAM (~15 MB) with custom themes and multi-language support. |
-| **Integrated FPS Limiter** | Ultra-low-latency frame pacing powered by QPC + Waitable Timers, including a separate FPS cap when the game window is in the background. |
-| **Asynchronous OSD Monitor** | Tracks FPS, frametime, CPU, GPU, RAM, and VRAM usage on a dedicated background thread with zero rendering overhead. |
-| **Native PNG Screenshot** | Captures clean image (including post-processing effects) and save them to the `Screenshots/` folder. |
-| **Automatic Borderless Fullscreen** | Intercepts Win32 exclusive fullscreen mode switches, preventing *"Not Responding"* freezes and enabling instant `Alt+Tab` in classic titles. |
-| **It's** | `A personal project — don't expect a dev master blaster (12" Version)`. |
+| **Native SPIR-V Shaders** | Built-in **Defog**, **YCbCr Skin Protection**, **Luminance Contrast**, **Text-Safe FXAA + CAS**, **Cel-Shading**, and **Debanding**. |
+| **KiraThorneUI_VK** | Lightweight in-game overlay (~15 MB VRAM) with custom themes and multi-language support. |
+| **FPS Limiter** | Ultra-low-latency frame pacing (QPC + Waitable Timers) with a separate background FPS cap. |
+| **Async OSD Monitor** | Tracks FPS, frametime, CPU, GPU, RAM, and VRAM on a background thread with zero render overhead. |
+| **PNG Screenshots** | Captures clean frames (including active shaders) directly into `Screenshots/`. |
+| **Auto Borderless** | Intercepts exclusive fullscreen switches to prevent freezes and enable instant `Alt+Tab` in older games. |
+| **Disclaimer** | `A personal project, don't expect a dev master blaster (12" Version)`. |
 
-## Which Release Should I Download?
+## 📦 Release Packages
 
-> Verify what Version matches your hardware or environment.
-
-| Release Package | Target Architecture | Recommended For |
+| Package | Architecture | Best For |
 | :--- | :--- | :--- |
-| **`...-AVX.zip`** | `x64: AVX & x86: SSE4.2` | **Modern PCs & Laptops** (Up from Intel Core 2nd Gen / AMD Opteron & FX) |
-| **`...-SSE4.2.zip`** | `x64 & x86: SSE4.2` | **Intel Laptops without AVX** (Celeron / Pentium N-series, Atom, 1st Gen Core) |
-| **`...-Legacy-SSE2.zip`** | `x64 & x86: SSE2` | **Android (Winlator / Box64)** and legacy pre-2008 CPUs |
+| **`...-AVX.zip`** | `x64: AVX / x86: SSE4.2` | **Modern PCs & Laptops** (Intel 2nd Gen Core+ / AMD FX+) |
+| **`...-SSE4.2.zip`** | `x64 & x86: SSE4.2` | **CPUs without AVX** (Celeron/Pentium N-series, Atom, 1st Gen Core) |
+| **`...-Legacy-SSE2.zip`** | `x64 & x86: SSE2` | **Android (Winlator / Box64)** and pre-2008 legacy CPUs |
 
+## ⌨️ Controls
 
-## Default Shortcuts
-
-| Key | Action |
+| Input | Action |
 | :--- | :--- |
-| **`HOME`** or **`INSERT`** | Open / Close the **ShawarmaUI_VK** menu |
-| **`DELETE`** | Toggle the **FPS Limiter** On / Off *(customizable)* |
-| **`F9`** | Show / Hide the on-screen **OSD Monitor** *(customizable)* |
-| **`PRINT SCREEN`** | Capture a **PNG Screenshot** to `Screenshots/` *(customizable)* |
+| **`HOME`** or **`INSERT`** | Toggle **KiraThorneUI_VK** menu |
+| **`DELETE`** | Toggle **FPS Limiter** *(customizable)* |
+| **`F9`** | Toggle **OSD Monitor** *(customizable)* |
+| **`PRINT SCREEN`** | Save **PNG Screenshot** *(customizable)* |
 
-## How to Install in a Game
+## 🛠️ Installation
 
-| Step | Instructions |
+| Step | Action |
 | :--- | :--- |
-| **1** | Download the appropriate `.zip` package from the **[Releases](../../releases)** section. |
-| **2** | Check whether the game executable is **64-bit (`x64`)** or **32-bit (`x86`)**. |
-| **3** | Extract the required DLL files into the **same folder as the game's `.exe` file**:<br>• **DirectDraw games (`x86` only):** `ddraw.dll` **+** `d3d9.dll`<br>• **DirectX 8 games (`x86` only):** `d3d8.dll` **+** `d3d9.dll`<br>• **DirectX 9 games:** `d3d9.dll`<br>• **DirectX 10 / 11 games:** `d3d11.dll` **+** `dxgi.dll` *(and `d3d10core.dll` if needed)* |
-| **4** | Launch the game normally. A single unified configuration file (**`WorickBSuite.ini`**) will be generated automatically inside the game directory. |
+| **Download** | Grab the matching `.zip` from **[Releases](../../releases)** and check if your game is `x64` or `x86`. |
+| **Copy DLLs** | Extract the required DLLs into the game's `.exe` folder (see table below). |
+| **Launch** | Run the game normally — **`WorickBSuite.ini`** will be created automatically in the game folder. |
 
-## Credits and License
+| Game API | Required DLLs |
+| :--- | :--- |
+| **DirectDraw** (`x86`) | `ddraw.dll` + `d3d9.dll` |
+| **DirectX 8** (`x86`) | `d3d8.dll` + `d3d9.dll` |
+| **DirectX 9** | `d3d9.dll` |
+| **DirectX 10 / 11** | `d3d11.dll` + `dxgi.dll` *(+ `d3d10core.dll` if needed)* |
+
+## ⚖️ Credits & License
 
 | Component | Details |
 | :--- | :--- |
-| **Base Projects & License** | This project is a modified fork based on **[DXVK-Sarek](https://github.com/pythonlover02/DXVK-Sarek)** (by *pythonlover02*) and **[DXVK](https://github.com/doitsujin/dxvk)** (by *Philip Rebohle*), distributed under the terms of the **zlib license**. |
+| **Base & License** | Fork of **[DXVK-Sarek](https://github.com/pythonlover02/DXVK-Sarek)** (*pythonlover02*) and **[DXVK](https://github.com/doitsujin/dxvk)** (*Philip Rebohle*), licensed under **zlib**. |
