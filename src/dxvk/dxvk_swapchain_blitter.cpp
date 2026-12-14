@@ -277,8 +277,36 @@ namespace dxvk {
 
     ctx->bindShader(VK_SHADER_STAGE_VERTEX_BIT, m_wbVsUi);
     ctx->bindShader(VK_SHADER_STAGE_FRAGMENT_BIT, m_wbFsUi);
-    ctx->draw(6, static_cast<uint32_t>(count), 0, 0);
-  }
+
+    const int dstLeft   = dstRect.offset.x;
+    const int dstTop    = dstRect.offset.y;
+    const int dstRight  = dstRect.offset.x + static_cast<int>(dstRect.extent.width);
+    const int dstBottom = dstRect.offset.y + static_cast<int>(dstRect.extent.height);
+
+    for (const auto& batch : engine.ui.GetScissorBatches()) {
+      if (batch.firstInstance >= count) break;
+      const uint32_t safeCount = std::min<uint32_t>(
+        batch.instanceCount,
+        static_cast<uint32_t>(count) - batch.firstInstance
+      );
+      if (safeCount == 0) continue;
+
+      const int sLeft   = std::clamp(dstLeft + batch.scissor.left,   dstLeft, dstRight);
+      const int sTop    = std::clamp(dstTop  + batch.scissor.top,    dstTop,  dstBottom);
+      const int sRight  = std::clamp(dstLeft + batch.scissor.right,  sLeft,   dstRight);
+      const int sBottom = std::clamp(dstTop  + batch.scissor.bottom, sTop,    dstBottom);
+
+      if (sRight <= sLeft || sBottom <= sTop) continue;
+
+      VkRect2D batchScissor{};
+      batchScissor.offset.x      = sLeft;
+      batchScissor.offset.y      = sTop;
+      batchScissor.extent.width  = static_cast<uint32_t>(sRight - sLeft);
+      batchScissor.extent.height = static_cast<uint32_t>(sBottom - sTop);
+
+      ctx->setViewports(1, &vp, &batchScissor);
+      ctx->draw(6, safeCount, 0, batch.firstInstance);
+    }
 
   void DxvkSwapchainBlitter::setGammaRamp(uint32_t cpCount, const DxvkGammaCp* cpData) {
     VkDeviceSize size = cpCount * sizeof(*cpData);
