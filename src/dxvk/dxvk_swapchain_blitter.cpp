@@ -408,5 +408,5 @@ namespace dxvk {
   }
 
   void DxvkSwapchainBlitter::destroyResolveImage() { m_resolveImage = nullptr; m_resolveView = nullptr; }
-
+  }
 }
